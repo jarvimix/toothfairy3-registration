@@ -1,0 +1,17 @@
+# data and results (never commit)
+data/
+out/
+*.nii
+*.nii.gz
+*.npy
+*.pt
+*.pth
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
