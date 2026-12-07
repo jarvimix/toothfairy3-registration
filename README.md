@@ -11,7 +11,10 @@ The project compares two approaches on exactly the same 10 test patients:
 
 - **Part 1, classical:** SimpleITK affine + B-spline registration with mutual information.
 - **Part 2, deep learning:** a VoxelMorph-style 3D U-Net in PyTorch, unsupervised (NCC) and
-  semi-supervised (NCC + Dice on the labels), at 0.9 mm and 0.6 mm voxel size.
+  semi-supervised (NCC + Dice on the labels), at 0.9 mm and 0.6 mm voxel size, with single- and
+  multi-atlas label transfer.
+- **Reference:** a supervised segmentation U-Net trained on all training labels, to show what
+  annotating every scan instead of one atlas would give.
 
 ## Results (test set, 10 patients, atlas → patient)
 
@@ -36,7 +39,7 @@ Wilcoxon signed-rank tests: `results/wilcoxon_test.csv`.
   worse (NCC: p = 0.037; NCC + Dice: p = 0.010), at about 5× the training time per epoch.
 - **VoxelMorph 0.9 mm with NCC + Dice is the best model.** It beats the classical method on all three
   Dice scores (mandible p = 0.010, left canal p = 0.049, right canal p = 0.020) with a similar HD95, and
-  registers a pair in ~0.2 s on a GPU versus ~10 s on a CPU for the classical method.
+  is about 4× faster on the same CPU (1.8 s vs 8.1 s per registration; ~0.2 s on a GPU).
 - None of the learned deformations fold (0 % voxels with a Jacobian determinant ≤ 0).
 
 ![Validation Dice per epoch](results/learning_curves.png)
@@ -57,6 +60,7 @@ labels, on the same grid and the same region for all methods:
 | **VoxelMorph 0.9 mm, NCC + Dice** | **0.839 ± 0.067** | **0.343 ± 0.130** | **0.330 ± 0.188** | 3.30 ± 3.25 |
 | VoxelMorph 0.6 mm, NCC | 0.797 ± 0.098 | 0.077 ± 0.108 | 0.091 ± 0.138 | 4.58 ± 2.85 |
 | VoxelMorph 0.6 mm, NCC + Dice | **0.839 ± 0.056** | 0.256 ± 0.117 | 0.223 ± 0.199 | 3.40 ± 2.16 |
+| *Reference: segmentation U-Net, supervised (41 labelled scans)* | *0.955 ± 0.007* | *0.745 ± 0.072* | *0.758 ± 0.090* | *0.45 ± 0.05* |
 
 The common grid confirms the main results. **0.6 mm brings no gain over 0.9 mm**: with NCC + Dice the
 mandible is identical (0.839 vs 0.839) and the left canal is even worse at 0.6 mm (p = 0.049). The
@@ -64,6 +68,58 @@ mandible is identical (0.839 vs 0.839) and the left canal is even worse at 0.6 m
 (p = 0.027); its HD95 is not significantly different (p = 0.56). Files: `results/fullres/` (per patient, summary, Wilcoxon).
 The classical registration is redone here with one thread, like in `test_classical.py`; its random metric
 sampling makes the canal Dice vary by a few hundredths between machines.
+
+### Multi-atlas label fusion
+
+Instead of one atlas, K atlases (P_203 plus training patients chosen with a fixed seed) are registered to
+the patient with the same trained network and their warped labels are fused by voxel-wise majority voting.
+Notebooks: `src/ToothFairy3_09mm_MultiAtlas_ExistingCheckpoint.ipynb` and
+`src/ToothFairy3_06mm_MultiAtlas_ExistingCheckpoint.ipynb` (inference only). K was compared on the
+validation set; test results (each model on its own grid):
+
+| Model | K | Mandible Dice | Mandible HD95 (mm) | L canal Dice | R canal Dice |
+|---|---|---|---|---|---|
+| VoxelMorph 0.9 mm, NCC + Dice | 1 | 0.825 | 2.67 | **0.326** | **0.310** |
+| | 3 | 0.843 | 2.41 | 0.240 | 0.241 |
+| | 5 | **0.856** | **2.36** | 0.206 | 0.215 |
+| VoxelMorph 0.6 mm, NCC + Dice | 1 | 0.829 | 3.32 | 0.272 | 0.216 |
+| | 3 | 0.853 | 2.95 | 0.162 | 0.153 |
+| | 5 | **0.860** | 2.80 | 0.155 | 0.158 |
+
+K = 5 improves the mandible for every test patient (10/10, p = 0.002 at both resolutions) but makes
+both canals worse for 9 of 10 patients (p = 0.004–0.010): the thin canals of different atlases overlap
+only partly, and majority voting keeps only the overlap. Validation shows the same pattern. Files:
+`results/multiatlas09/`, `results/multiatlas06mm/`.
+
+### Supervised segmentation as a reference
+
+The registration methods need the labels of one scan (the atlas). As a reference, a 3D U-Net trained to
+segment all 46 ToothFairy3 classes from the labels of all 41 training scans (`segmentation` branch,
+`segmentation/toothfairy3_segmentation_46class.py`) was scored on the same test patients, structures,
+grid and region by `src/evaluate_segmentation.py` (row in italics above). It is far more accurate
+(mandible 0.955, canals 0.75), which shows the price of annotating a single atlas instead of 41 scans.
+Files: `results/segmentation/`.
+
+### Example
+
+![Atlas labels transferred onto test patient P_133](results/qualitative_P133.png)
+
+Test patient P_133 (close to the median result of the best model). Filled colours are the transferred
+labels, the white line is the patient's own annotation. Made with `src/make_figure.py`.
+
+### Runtime on the same machine
+
+One atlas → patient registration, 10 test patients, the same CPU (2 threads), data already loaded
+(`src/time_methods.py`, `results/runtime_cpu.csv`):
+
+| Method | Seconds per registration |
+|---|---|
+| Classical (affine + B-spline) | 8.1 ± 1.7 |
+| VoxelMorph 0.9 mm | 1.8 ± 0.1 |
+| VoxelMorph 0.6 mm | 6.2 ± 0.1 |
+| Segmentation U-Net (incl. preprocessing of the full scan) | 26 ± 5 |
+
+On a GPU the networks take ~0.2 s (0.9 mm) and ~0.5 s (0.6 mm) per registration.
 
 ## Repository structure
 
@@ -84,6 +140,10 @@ src/
   train.py                Part 2: training loop (validation Dice after every epoch, best model saved)
   evaluate.py             Part 2: test evaluation (Dice, HD95, folding, runtime)
   evaluate_fullres.py     all methods re-scored on the original 0.3 mm grid (common-grid comparison)
+  ToothFairy3_09mm_MultiAtlas_ExistingCheckpoint.ipynb, ..._06mm_...   multi-atlas K = 1, 3, 5
+  evaluate_segmentation.py  supervised segmentation reference, scored like the registration methods
+  make_figure.py          qualitative figure (one test patient, all methods)
+  time_methods.py         runtime of all methods on one machine
   analyze_results.py      results table, Wilcoxon tests and learning curves
   classical.py            first proof-of-concept on two scans (kept for reference, not used for results)
 models/                   trained weights (best validation epoch) of the four networks
@@ -93,6 +153,9 @@ results/
   colab_09/               0.9 mm networks: training logs, configs, test results
   kaggle_06/              0.6 mm networks: training logs, test results
   fullres/                common-grid (0.3 mm) evaluation: per patient, summary, Wilcoxon
+  multiatlas09/, multiatlas06mm/   multi-atlas validation and test results
+  segmentation/           supervised segmentation reference on the test set
+  qualitative_P133.png, runtime_cpu.csv
   summary_test.csv, wilcoxon_test.csv, learning_curves.png
 ```
 
@@ -219,6 +282,15 @@ python src/analyze_results.py --results results
 This writes `results/summary_test.csv`, `results/wilcoxon_test.csv`, `results/learning_curves.png` and,
 if step 6 was run, `results/fullres/summary_fullres.csv` and `results/fullres/wilcoxon_fullres.csv`.
 
+### 8. Multi-atlas, segmentation reference, figure and runtimes
+
+- Multi-atlas: run the two `src/ToothFairy3_*mm_MultiAtlas_ExistingCheckpoint.ipynb` notebooks (written for
+  Kaggle: attach the affine-aligned data and the model, run all cells; they also run on a CPU).
+- Segmentation reference (model `segmentation/unet3d_46_best.pt` from the `segmentation` branch):
+  `python src/evaluate_segmentation.py --raw <dataset_dir> --save-pred results/segmentation/pred`
+- Figure: `python src/make_figure.py --raw <dataset_dir> --case ToothFairy3P_133 --out results/qualitative_P133.png`
+- Runtimes: `python src/time_methods.py --out results/runtime_cpu.csv`
+
 ## Methods in short
 
 - **Preprocessing:** HU window [−1000, 2500] → [0, 1] (contrast), Gaussian filter with σ = half the
@@ -233,6 +305,10 @@ if step 6 was run, `results/fullres/summary_fullres.csv` and `results/fullres/wi
   spatial transformer warps the moving image. Loss = local NCC + λ_smooth · gradient smoothness
   (+ λ_dice · soft Dice between the warped atlas labels and the fixed labels in the semi-supervised
   variant). The scans are affinely pre-aligned to the atlas first, as in the Learn2Reg benchmarks.
+- **Multi-atlas:** the same network registers K atlases to the patient; the K warped label maps are
+  fused by voxel-wise majority voting.
+- **Segmentation reference:** 3D U-Net (5.6 M parameters, 46 classes) trained on 96³ patches at 0.6 mm
+  with cross-entropy + Dice loss; sliding-window prediction with 50 % overlap.
 - **Metrics:** Dice and HD95 (mm) per structure, % folding (Jacobian determinant ≤ 0) and runtime.
   Methods are compared with paired Wilcoxon signed-rank tests on the same test patients.
 
@@ -240,11 +316,12 @@ if step 6 was run, `results/fullres/summary_fullres.csv` and `results/fullres/wi
 
 - 10 test patients: only large differences reach significance.
 - One atlas (P_203). A patient whose anatomy or field of view differs from it (e.g. P_042) is
-  difficult for every method. Multi-atlas label fusion is evaluated separately.
+  difficult for every registration method. Multi-atlas fusion helps the mandible but, with majority
+  voting, not the thin canals; a weighted or canal-aware fusion is left for future work.
 - The canals are thin (a few voxels wide), so their Dice is low for every method. Dice values in the
   first table are computed on each method's own grid; the 0.3 mm table is the fair comparison.
-- Runtimes were measured on different devices (VoxelMorph 0.9 mm NCC and the classical method on a
-  CPU, the other networks on a GPU), so they show orders of magnitude, not an exact comparison.
+- The runtimes stored in the per-model result files come from different machines; use the
+  same-machine table above for comparisons.
 - GPU training is not bit-for-bit deterministic, so retraining gives slightly different numbers.
 
 ## References

@@ -1,0 +1,2 @@
+method,dice_mandible,dice_L_canal,dice_R_canal,hd95_mandible,hd95_L_canal,hd95_R_canal,runtime_s
+Segmentation U-Net (46 classes),0.955 ± 0.007,0.745 ± 0.072,0.758 ± 0.090,0.453 ± 0.046,1.244 ± 1.077,1.043 ± 1.197,26.350 ± 4.796
