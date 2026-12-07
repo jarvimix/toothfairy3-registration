@@ -1,8 +1,9 @@
 """Train the VoxelMorph-style network (Part 2).
 
 Usage (from the repo root):
-  python src/train.py --data data/preprocessed --splits splits.json --out checkpoints \
-      --epochs 100 --lr 1e-4 --lambda-smooth 1.0 [--lambda-dice 0.0]
+  python src/train.py --data data/preprocessed_affine --out checkpoints/run_09_dice \
+      --epochs 60 --pairs-per-epoch 200 --lambda-dice 0.5      [--resume to continue an interrupted run]
+  (--lambda-dice 0 gives the purely unsupervised NCC model; 0.6 mm: --data data/preprocessed_06_affine)
 
 Loss = NCC(warped, fixed) + lambda_smooth * smoothness(u) [+ lambda_dice * Dice(warped atlas labels, fixed labels)]
 After every epoch: mean Dice on the validation pairs (atlas -> val patient); the best model is saved.
@@ -54,7 +55,7 @@ def validate(model, loader, device):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--data", default="data/preprocessed")
+    p.add_argument("--data", default="data/preprocessed_affine")
     p.add_argument("--splits", default="splits.json")
     p.add_argument("--out", default="checkpoints")
     p.add_argument("--epochs", type=int, default=100)
@@ -63,17 +64,20 @@ def main():
     p.add_argument("--lambda-smooth", type=float, default=1.0)
     p.add_argument("--lambda-dice", type=float, default=0.0)
     p.add_argument("--int-steps", type=int, default=7)
+    p.add_argument("--atlas-prob", type=float, default=0.5, help="share of training pairs that are atlas -> patient")
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--resume", action="store_true", help="continue from <out>/last.pt and log.csv")
     args = p.parse_args()
 
     torch.manual_seed(args.seed)
     device = pick_device()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    json.dump(vars(args), open(out / "config.json", "w"), indent=2)
+    if not args.resume:
+        json.dump(vars(args), open(out / "config.json", "w"), indent=2)
     print("device:", device, flush=True)
 
-    train_ds = CBCTPairDataset(args.data, args.splits, "train", args.pairs_per_epoch)
+    train_ds = CBCTPairDataset(args.data, args.splits, "train", args.pairs_per_epoch, atlas_prob=args.atlas_prob)
     val_ds = CBCTPairDataset(args.data, args.splits, "val")
     train_loader = DataLoader(train_ds, batch_size=1, shuffle=True, num_workers=0)
     val_loader = DataLoader(val_ds, batch_size=1, shuffle=False)
@@ -83,12 +87,27 @@ def main():
     opt = torch.optim.Adam(model.parameters(), lr=args.lr)
     print(f"volume size {size}, parameters {sum(p.numel() for p in model.parameters()):,}", flush=True)
 
-    log = open(out / "log.csv", "w", newline="")
-    writer = csv.writer(log)
-    writer.writerow(["epoch", "loss", "ncc", "smooth", "dice_loss", "val_mandible", "val_L_canal", "val_R_canal", "seconds"])
-    best = -1.0
+    best, start = -1.0, 1
+    if args.resume and (out / "last.pt").exists():
+        ckpt = torch.load(out / "last.pt", map_location=device)
+        if "model" in ckpt:                                  # full checkpoint: weights + optimizer + epoch
+            model.load_state_dict(ckpt["model"])
+            opt.load_state_dict(ckpt["optimizer"])
+        else:                                                # older weights-only checkpoint
+            model.load_state_dict(ckpt)
+        rows = list(csv.reader(open(out / "log.csv")))[1:]
+        if rows:
+            start = int(rows[-1][0]) + 1
+            best = max(sum(float(x) for x in r[5:8]) / 3 for r in rows)
+        print(f"resuming from epoch {start}, best mean val Dice so far {best:.3f}", flush=True)
+        log = open(out / "log.csv", "a", newline="")
+        writer = csv.writer(log)
+    else:
+        log = open(out / "log.csv", "w", newline="")
+        writer = csv.writer(log)
+        writer.writerow(["epoch", "loss", "ncc", "smooth", "dice_loss", "val_mandible", "val_L_canal", "val_R_canal", "seconds"])
 
-    for epoch in range(1, args.epochs + 1):
+    for epoch in range(start, args.epochs + 1):
         t0 = time.time()
         sums = {"loss": 0.0, "ncc": 0.0, "smooth": 0.0, "dice": 0.0}
         for batch in train_loader:
@@ -119,7 +138,7 @@ def main():
         print(f"epoch {epoch:3d} loss {sums['loss']/n:.4f} | val Dice mandible {val['mandible']:.3f} "
               f"L {val['L_canal']:.3f} R {val['R_canal']:.3f} | {secs:.0f}s", flush=True)
 
-        torch.save(model.state_dict(), out / "last.pt")
+        torch.save({"model": model.state_dict(), "optimizer": opt.state_dict(), "epoch": epoch}, out / "last.pt")
         if mean_val > best:
             best = mean_val
             torch.save(model.state_dict(), out / "best.pt")

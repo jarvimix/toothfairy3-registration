@@ -8,10 +8,11 @@ Steps (the same for every case):
   4. labels    - merged to 1 = mandible, 2 = left IAN canal, 3 = right IAN canal,
                  resampled with nearest-neighbour interpolation
 
-Usage: python src/preprocess.py <dataset_dir> <out_dir>
+Usage: python src/preprocess.py <dataset_dir> <out_dir> [--spacing 0.9] [--size 128 128 64]
+(e.g. 0.6 mm: --spacing 0.6 --size 192 192 96, which covers the same ~115 x 115 x 58 mm region)
 """
+import argparse
 import json
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -63,7 +64,14 @@ def preprocess_case(data, cid, out):
 
 
 if __name__ == "__main__":
-    data, out = Path(sys.argv[1]), Path(sys.argv[2])
+    ap = argparse.ArgumentParser()
+    ap.add_argument("data")
+    ap.add_argument("out")
+    ap.add_argument("--spacing", type=float, default=0.9, help="target isotropic voxel size in mm")
+    ap.add_argument("--size", type=int, nargs=3, default=[128, 128, 64], help="grid size x y z (multiples of 16)")
+    args = ap.parse_args()
+    SPACING, SIZE = args.spacing, tuple(args.size)
+    data, out = Path(args.data), Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     splits = json.load(open("splits.json"))
     cases = [splits["atlas"]] + splits["train"] + splits["val"] + splits["test"]

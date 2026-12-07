@@ -1,8 +1,9 @@
 """Collect all test results, run Wilcoxon signed-rank tests and plot learning curves.
 
-Usage: python src/analyze_results.py --results results
+Usage (from the repo root): python src/analyze_results.py --results results
 Expects:
-  results/test_classical.csv                       (also holds no-registration and affine Dice)
+  data/preprocessed_affine/affine_log.csv          (mandible Dice before/after the affine pre-alignment)
+  results/test_classical.csv                       (written by test_classical.py)
   results/colab_09/test_run{1,2}.csv, log_run{1,2}.csv   (0.9 mm VoxelMorph)
   results/kaggle_06/test_06_{ncc,dice}.csv, log_06_{ncc,dice}.csv  (0.6 mm VoxelMorph)
 Writes results/summary_test.csv, results/wilcoxon_test.csv, results/learning_curves.png
@@ -19,11 +20,14 @@ from scipy.stats import wilcoxon
 STRUCT = ["mandible", "L_canal", "R_canal"]
 
 
-def load_methods(r: Path) -> dict:
+def load_methods(r: Path, affine_log: Path) -> dict:
     cl = pd.read_csv(r / "test_classical.csv").set_index("fixed")
     m = {}
-    m["Initial (Fourier translation)"] = cl[[f"init_dice_{s}" for s in STRUCT]].set_axis([f"dice_{s}" for s in STRUCT], axis=1)
-    m["Affine (MI, bone mask)"] = cl[[f"affine_dice_{s}" for s in STRUCT]].set_axis([f"dice_{s}" for s in STRUCT], axis=1)
+    # Baselines (mandible only): the scans before and after the affine pre-alignment that is the DL input
+    if affine_log.exists():
+        al = pd.read_csv(affine_log).set_index("case")
+        m["No registration"] = al[["dice_mandible_before"]].set_axis(["dice_mandible"], axis=1)
+        m["Affine pre-alignment"] = al[["dice_mandible_after"]].set_axis(["dice_mandible"], axis=1)
     m["Classical (B-spline)"] = cl
     files = {
         "VM 0.9 mm NCC": r / "colab_09/test_run1.csv",
@@ -41,7 +45,8 @@ def summary(methods: dict) -> pd.DataFrame:
     rows = []
     for name, df in methods.items():
         row = {"method": name}
-        for c in [f"dice_{s}" for s in STRUCT] + [f"hd95_{s}" for s in STRUCT] + ["folding_pct", "runtime_s"]:  # 0.6 mm runtimes were measured on GPU (Kaggle), the rest on CPU
+        # note: the 0.6 mm runtimes were measured on a GPU (Kaggle), all others on a CPU
+        for c in [f"dice_{s}" for s in STRUCT] + [f"hd95_{s}" for s in STRUCT] + ["folding_pct", "runtime_s"]:
             if c in df:
                 row[c] = f"{df[c].mean():.3f} ± {df[c].std(ddof=1):.3f}"
         rows.append(row)
@@ -103,8 +108,10 @@ def curves(r: Path, out: Path):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", default="results")
-    r = Path(ap.parse_args().results)
-    m = load_methods(r)
+    ap.add_argument("--affine-log", default="data/preprocessed_affine/affine_log.csv")
+    args = ap.parse_args()
+    r = Path(args.results)
+    m = load_methods(r, Path(args.affine_log))
     s = summary(m); s.to_csv(r / "summary_test.csv", index=False)
     w = tests(m); w.to_csv(r / "wilcoxon_test.csv", index=False)
     curves(r, r / "learning_curves.png")

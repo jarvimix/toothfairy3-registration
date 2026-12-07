@@ -1,0 +1,13 @@
+{
+  "data": "data/preprocessed_affine",
+  "splits": "splits.json",
+  "out": "/content/drive/MyDrive/run1_baseline",
+  "epochs": 60,
+  "pairs_per_epoch": 200,
+  "lr": 0.0001,
+  "lambda_smooth": 1.0,
+  "lambda_dice": 0.0,
+  "int_steps": 7,
+  "atlas_prob": 0.5,
+  "seed": 0
+}

@@ -1,7 +1,9 @@
 """Evaluate the trained network on the atlas -> patient pairs of a split (default: test).
 
 Usage (from the repo root):
-  python src/evaluate.py --model checkpoints/best.pt --data data/preprocessed --split test --out results/test_dl.csv
+  python src/evaluate.py --model models/best_06_dice.pt --data data/preprocessed_06_affine --split test \
+      --out results/kaggle_06/test_06_dice.csv
+The volume size is read from the data, so the same script evaluates the 0.9 mm and the 0.6 mm models.
 
 Metrics per pair: Dice and HD95 (mm) for mandible, left and right IAN canal, % folding
 (voxels with Jacobian determinant <= 0) and runtime. HD95 and folding use SimpleITK, like the classical method.
@@ -46,7 +48,7 @@ def folding_percent(u, spacing):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--model", default="checkpoints/best.pt")
-    p.add_argument("--data", default="data/preprocessed")
+    p.add_argument("--data", default="data/preprocessed_affine")
     p.add_argument("--splits", default="splits.json")
     p.add_argument("--split", default="test")
     p.add_argument("--int-steps", type=int, default=7)
