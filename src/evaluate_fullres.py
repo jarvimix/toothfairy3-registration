@@ -153,7 +153,11 @@ def evaluate_case(cid, atlas, raw_dir, models):
     pre = RES["0.9"][0]
     fixed = sitk.ReadImage(f"{pre}/{cid}_img.nii.gz", sitk.sitkFloat32)
     moving = sitk.ReadImage(f"{pre}/{atlas}_img.nii.gz", sitk.sitkFloat32)
+    # one thread: the random metric sampling (seed 0) is then repeatable on a given machine, as in test_classical.py
+    threads = sitk.ProcessObject.GetGlobalDefaultNumberOfThreads()
+    sitk.ProcessObject.SetGlobalDefaultNumberOfThreads(1)
     transforms["Classical (B-spline)"] = register(fixed, moving, **CONFIGS["F gauss+mask+fourier"])[3]
+    sitk.ProcessObject.SetGlobalDefaultNumberOfThreads(threads)
 
     mask_img = masks[0]
     for mk in masks[1:]:

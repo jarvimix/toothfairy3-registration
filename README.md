@@ -19,24 +19,27 @@ The project compares two approaches on exactly the same 10 test patients:
 |---|---|---|---|---|---|
 | No registration | 0.396 ± 0.211 | – | – | – | – |
 | Affine pre-alignment | 0.609 ± 0.124 | – | – | – | – |
-| Classical (affine + B-spline) | 0.801 ± 0.053 | 0.164 ± 0.134 | 0.142 ± 0.100 | **2.73 ± 1.80** | 0.002 |
+| Classical (affine + B-spline) | 0.801 ± 0.053 | 0.164 ± 0.134 | 0.142 ± 0.100 | 2.73 ± 1.80 | 0.002 |
 | VoxelMorph 0.9 mm, NCC | 0.804 ± 0.069 | 0.057 ± 0.088 | 0.091 ± 0.117 | 3.64 ± 2.43 | 0 |
-| VoxelMorph 0.9 mm, NCC + Dice | 0.811 ± 0.067 | 0.300 ± 0.098 | **0.282 ± 0.160** | 3.01 ± 2.03 | 0 |
-| VoxelMorph 0.6 mm, NCC | 0.774 ± 0.100 | 0.079 ± 0.108 | 0.089 ± 0.140 | 4.56 ± 2.82 | 0 |
-| **VoxelMorph 0.6 mm, NCC + Dice** | **0.830 ± 0.055** | **0.301 ± 0.132** | 0.249 ± 0.192 | 3.41 ± 2.15 | 0 |
+| **VoxelMorph 0.9 mm, NCC + Dice** | 0.825 ± 0.065 | **0.326 ± 0.122** | **0.310 ± 0.172** | **2.67 ± 2.08** | 0 |
+| VoxelMorph 0.6 mm, NCC | 0.783 ± 0.096 | 0.073 ± 0.102 | 0.093 ± 0.140 | 4.51 ± 2.82 | 0 |
+| VoxelMorph 0.6 mm, NCC + Dice | **0.829 ± 0.052** | 0.272 ± 0.119 | 0.216 ± 0.182 | 3.32 ± 2.08 | 0 |
 
-Mean ± standard deviation. Full table: `results/summary_test.csv`. Paired Wilcoxon signed-rank
-tests: `results/wilcoxon_test.csv`.
+Each method on its own grid; mean ± standard deviation. Full table: `results/summary_test.csv`. Paired
+Wilcoxon signed-rank tests: `results/wilcoxon_test.csv`.
 
 **Main findings (Wilcoxon, n = 10):**
 
-- The Dice loss is what makes the canals work. It improves both canals at both resolutions
-  (p = 0.002–0.049), and at 0.6 mm it also improves mandible Dice and HD95 for every patient (p = 0.002).
-- A finer resolution alone does not help. With NCC only, 0.6 mm is worse than 0.9 mm in HD95
-  (p = 0.037). With the Dice loss, the mandible improves slightly (0.811 → 0.830, p = 0.084).
-- The best model (0.6 mm, NCC + Dice) beats the classical method on mandible Dice (p = 0.049).
-  The classical method still has the lowest HD95.
+- The Dice loss is what makes the canals work: at both resolutions it improves both canals, the
+  mandible and the mandible HD95 (p = 0.002–0.049).
+- A finer resolution does not help. 0.6 mm is never significantly better than 0.9 mm, and its HD95 is
+  worse (NCC: p = 0.037; NCC + Dice: p = 0.010), at about 5× the training time per epoch.
+- **VoxelMorph 0.9 mm with NCC + Dice is the best model.** It beats the classical method on all three
+  Dice scores (mandible p = 0.010, left canal p = 0.049, right canal p = 0.020) with a similar HD95, and
+  registers a pair in ~0.2 s on a GPU versus ~10 s on a CPU for the classical method.
 - None of the learned deformations fold (0 % voxels with a Jacobian determinant ≤ 0).
+
+![Validation Dice per epoch](results/learning_curves.png)
 
 ### Common-grid check at the original 0.3 mm resolution
 
@@ -49,18 +52,18 @@ labels, on the same grid and the same region for all methods:
 |---|---|---|---|---|
 | No registration | 0.402 ± 0.206 | 0.017 ± 0.026 | 0.047 ± 0.067 | 9.55 ± 5.04 |
 | Affine pre-alignment | 0.612 ± 0.130 | 0.049 ± 0.074 | 0.074 ± 0.114 | 6.10 ± 2.97 |
-| Classical (affine + B-spline) | 0.798 ± 0.056 | 0.146 ± 0.131 | 0.133 ± 0.104 | **3.11 ± 1.78** |
+| Classical (affine + B-spline) | 0.806 ± 0.048 | 0.194 ± 0.134 | 0.133 ± 0.110 | **3.08 ± 1.78** |
 | VoxelMorph 0.9 mm, NCC | 0.818 ± 0.069 | 0.051 ± 0.089 | 0.098 ± 0.130 | 4.26 ± 3.68 |
-| VoxelMorph 0.9 mm, NCC + Dice | 0.824 ± 0.067 | **0.328 ± 0.104** | **0.282 ± 0.162** | 3.56 ± 3.29 |
-| VoxelMorph 0.6 mm, NCC | 0.787 ± 0.102 | 0.085 ± 0.119 | 0.086 ± 0.137 | 4.62 ± 2.84 |
-| VoxelMorph 0.6 mm, NCC + Dice | **0.839 ± 0.059** | 0.284 ± 0.131 | 0.247 ± 0.207 | 3.50 ± 2.23 |
+| **VoxelMorph 0.9 mm, NCC + Dice** | **0.839 ± 0.067** | **0.343 ± 0.130** | **0.330 ± 0.188** | 3.30 ± 3.25 |
+| VoxelMorph 0.6 mm, NCC | 0.797 ± 0.098 | 0.077 ± 0.108 | 0.091 ± 0.138 | 4.58 ± 2.85 |
+| VoxelMorph 0.6 mm, NCC + Dice | **0.839 ± 0.056** | 0.256 ± 0.117 | 0.223 ± 0.199 | 3.40 ± 2.16 |
 
-On the common grid, **0.6 mm is not significantly better than 0.9 mm** for any structure (NCC + Dice:
-mandible 0.824 → 0.839, p = 0.11; canals slightly lower, p ≥ 0.16), while it costs about 5× more
-training time per epoch. The best DL model still beats the classical method on mandible Dice
-(0.6 mm: 9/10 patients, p = 0.014). Files: `results/fullres/` (per patient, summary, Wilcoxon).
-
-![Validation Dice per epoch](results/learning_curves.png)
+The common grid confirms the main results. **0.6 mm brings no gain over 0.9 mm**: with NCC + Dice the
+mandible is identical (0.839 vs 0.839) and the left canal is even worse at 0.6 mm (p = 0.049). The
+0.9 mm NCC + Dice model beats the classical method on mandible Dice (p = 0.027) and right canal Dice
+(p = 0.027); its HD95 is not significantly different (p = 0.56). Files: `results/fullres/` (per patient, summary, Wilcoxon).
+The classical registration is redone here with one thread, like in `test_classical.py`; its random metric
+sampling makes the canal Dice vary by a few hundredths between machines.
 
 ## Repository structure
 
@@ -169,16 +172,15 @@ steps, 200 pairs per epoch, half of them atlas → patient and half patient → 
 `config.json`, `last.pt` and `best.pt` (the epoch with the highest mean validation Dice).
 An interrupted run continues with `--resume`.
 
-Because of the Colab and Kaggle session limits, not every run reached 60 epochs:
+All four runs were trained for 60 epochs. The Colab and Kaggle session limits interrupted three of
+them, which were continued with `--resume` (`log.csv` holds all epochs of each run):
 
-| Model in `models/` | Run | Epochs trained | Best epoch |
-|---|---|---|---|
-| `best_09_ncc.pt` | 0.9 mm, NCC | 60 | 59 |
-| `best_09_dice.pt` | 0.9 mm, NCC + Dice | 46 | 46 |
-| `best_06_ncc.pt` | 0.6 mm, NCC | 52 | 46 |
-| `best_06_dice.pt` | 0.6 mm, NCC + Dice | 48 | 44 |
-
-The validation curves of the Dice models are flat after ~35 epochs (see the figure above).
+| Model in `models/` | Run | Best epoch (mean validation Dice) |
+|---|---|---|
+| `best_09_ncc.pt` | 0.9 mm, NCC | 59 |
+| `best_09_dice.pt` | 0.9 mm, NCC + Dice | 60 |
+| `best_06_ncc.pt` | 0.6 mm, NCC | 57 |
+| `best_06_dice.pt` | 0.6 mm, NCC + Dice | 60 |
 
 ### 5. Test evaluation
 
@@ -241,8 +243,8 @@ if step 6 was run, `results/fullres/summary_fullres.csv` and `results/fullres/wi
   difficult for every method. Multi-atlas label fusion is evaluated separately.
 - The canals are thin (a few voxels wide), so their Dice is low for every method. Dice values in the
   first table are computed on each method's own grid; the 0.3 mm table is the fair comparison.
-- The DL runtimes in the table were measured on a GPU for the 0.6 mm models and on a CPU for the rest,
-  so they are not directly comparable.
+- Runtimes were measured on different devices (VoxelMorph 0.9 mm NCC and the classical method on a
+  CPU, the other networks on a GPU), so they show orders of magnitude, not an exact comparison.
 - GPU training is not bit-for-bit deterministic, so retraining gives slightly different numbers.
 
 ## References
