@@ -7,6 +7,8 @@ Expects:
   results/colab_09/test_run{1,2}.csv, log_run{1,2}.csv   (0.9 mm VoxelMorph)
   results/kaggle_06/test_06_{ncc,dice}.csv, log_06_{ncc,dice}.csv  (0.6 mm VoxelMorph)
 Writes results/summary_test.csv, results/wilcoxon_test.csv, results/learning_curves.png
+If results/fullres/test_fullres.csv exists (evaluate_fullres.py), also results/fullres/summary_fullres.csv
+and results/fullres/wilcoxon_fullres.csv: the same comparison on the common 0.3 mm grid.
 """
 import argparse
 from pathlib import Path
@@ -64,6 +66,13 @@ PAIRS = [
 ]
 
 
+def load_fullres(f: Path) -> dict:
+    d = pd.read_csv(f)
+    order = ["No registration", "Affine pre-alignment", "Classical (B-spline)", "VM 0.9 mm NCC",
+             "VM 0.9 mm NCC+Dice", "VM 0.6 mm NCC", "VM 0.6 mm NCC+Dice"]
+    return {m: d[d.method == m].set_index("fixed").sort_index() for m in order if (d.method == m).any()}
+
+
 def tests(methods: dict) -> pd.DataFrame:
     rows = []
     for a, b, q in PAIRS:
@@ -115,5 +124,10 @@ if __name__ == "__main__":
     s = summary(m); s.to_csv(r / "summary_test.csv", index=False)
     w = tests(m); w.to_csv(r / "wilcoxon_test.csv", index=False)
     curves(r, r / "learning_curves.png")
+    fr = r / "fullres" / "test_fullres.csv"
+    if fr.exists():
+        mf = load_fullres(fr)
+        summary(mf).to_csv(r / "fullres" / "summary_fullres.csv", index=False)
+        tests(mf).to_csv(r / "fullres" / "wilcoxon_fullres.csv", index=False)
     pd.set_option("display.width", 250); pd.set_option("display.max_columns", 20)
     print(s.to_string(index=False)); print(); print(w.to_string(index=False))

@@ -4,6 +4,7 @@ VoxelMorph-style networks refine local deformations and assume the scans are alr
 aligned (Learn2Reg data is distributed affinely pre-aligned for the same reason). Each case is
 registered to the atlas with an affine transform (Mattes MI, bone-mask restricted metric) and
 resampled onto the atlas grid; labels are resampled with nearest-neighbour interpolation.
+The transform is saved as <case>_affine.tfm (used by evaluate_fullres.py).
 
 Usage (from the repo root): python src/affine_align.py data/preprocessed data/preprocessed_affine
 Resumable: cases that already exist in the output folder are skipped.
@@ -72,6 +73,7 @@ if __name__ == "__main__":
         after = dice(F, sitk.GetArrayFromImage(ml_a) == 1)
         sitk.WriteImage(mi_a, str(out / f"{cid}_img.nii.gz"))
         sitk.WriteImage(ml_a, str(out / f"{cid}_lab.nii.gz"))
+        sitk.WriteTransform(aff, str(out / f"{cid}_affine.tfm"))   # kept for full-resolution evaluation
         writer.writerow([cid, round(before, 4), round(after, 4), round(time.time() - t0, 1)])
         log.flush()
         print(f"[{i}/{len(cases)}] {cid}: mandible Dice with atlas {before:.3f} -> {after:.3f} "

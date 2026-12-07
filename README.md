@@ -38,6 +38,28 @@ tests: `results/wilcoxon_test.csv`.
   The classical method still has the lowest HD95.
 - None of the learned deformations fold (0 % voxels with a Jacobian determinant ≤ 0).
 
+### Common-grid check at the original 0.3 mm resolution
+
+Dice of thin structures depends on the voxel size, so the table above (each method on its own grid)
+does not compare 0.9 mm and 0.6 mm fairly. `src/evaluate_fullres.py` therefore applies every method's
+transform to the original 0.3 mm atlas labels and scores them against each patient's original 0.3 mm
+labels, on the same grid and the same region for all methods:
+
+| Method (0.3 mm grid) | Mandible Dice | L canal Dice | R canal Dice | Mandible HD95 (mm) |
+|---|---|---|---|---|
+| No registration | 0.402 ± 0.206 | 0.017 ± 0.026 | 0.047 ± 0.067 | 9.55 ± 5.04 |
+| Affine pre-alignment | 0.612 ± 0.130 | 0.049 ± 0.074 | 0.074 ± 0.114 | 6.10 ± 2.97 |
+| Classical (affine + B-spline) | 0.798 ± 0.056 | 0.146 ± 0.131 | 0.133 ± 0.104 | **3.11 ± 1.78** |
+| VoxelMorph 0.9 mm, NCC | 0.818 ± 0.069 | 0.051 ± 0.089 | 0.098 ± 0.130 | 4.26 ± 3.68 |
+| VoxelMorph 0.9 mm, NCC + Dice | 0.824 ± 0.067 | **0.328 ± 0.104** | **0.282 ± 0.162** | 3.56 ± 3.29 |
+| VoxelMorph 0.6 mm, NCC | 0.787 ± 0.102 | 0.085 ± 0.119 | 0.086 ± 0.137 | 4.62 ± 2.84 |
+| VoxelMorph 0.6 mm, NCC + Dice | **0.839 ± 0.059** | 0.284 ± 0.131 | 0.247 ± 0.207 | 3.50 ± 2.23 |
+
+On the common grid, **0.6 mm is not significantly better than 0.9 mm** for any structure (NCC + Dice:
+mandible 0.824 → 0.839, p = 0.11; canals slightly lower, p ≥ 0.16), while it costs about 5× more
+training time per epoch. The best DL model still beats the classical method on mandible Dice
+(0.6 mm: 9/10 patients, p = 0.014). Files: `results/fullres/` (per patient, summary, Wilcoxon).
+
 ![Validation Dice per epoch](results/learning_curves.png)
 
 ## Repository structure
@@ -58,6 +80,7 @@ src/
   model.py                Part 2: VoxelMorph-style network, spatial transformer and losses
   train.py                Part 2: training loop (validation Dice after every epoch, best model saved)
   evaluate.py             Part 2: test evaluation (Dice, HD95, folding, runtime)
+  evaluate_fullres.py     all methods re-scored on the original 0.3 mm grid (common-grid comparison)
   analyze_results.py      results table, Wilcoxon tests and learning curves
   classical.py            first proof-of-concept on two scans (kept for reference, not used for results)
 models/                   trained weights (best validation epoch) of the four networks
@@ -66,6 +89,7 @@ results/
   test_classical.csv      Part 1 test results
   colab_09/               0.9 mm networks: training logs, configs, test results
   kaggle_06/              0.6 mm networks: training logs, test results
+  fullres/                common-grid (0.3 mm) evaluation: per patient, summary, Wilcoxon
   summary_test.csv, wilcoxon_test.csv, learning_curves.png
 ```
 
@@ -170,13 +194,28 @@ python src/evaluate.py --model models/best_06_dice.pt --data data/preprocessed_0
 A model only works with data of its own resolution (`best_09_*` with `preprocessed_affine`,
 `best_06_*` with `preprocessed_06_affine`).
 
-### 6. Table, statistics and figure
+### 6. Common-grid evaluation at 0.3 mm (CPU, ~2.5 min per patient)
+
+```bash
+python src/evaluate_fullres.py --raw <dataset_dir> --out results/fullres/test_fullres.csv
+```
+
+It needs the original labels (`<dataset_dir>/labelsTr`), the preprocessed and affine-aligned data at both
+resolutions and the four models. The chain for a network is: patient point → inverse affine
+pre-alignment → atlas grid point → + network displacement (converted from voxels to mm) → atlas point,
+where the 0.3 mm atlas labels are sampled. The classical transform already maps patient points to atlas
+points. `affine_align.py` now saves each affine as `<case>_affine.tfm`; for data aligned before that
+change, `evaluate_fullres.py` recovers the affine by registering each patient to its own stored
+affine-aligned image (mean squares, residual ~2·10⁻⁴, deterministic).
+
+### 7. Tables, statistics and figure
 
 ```bash
 python src/analyze_results.py --results results
 ```
 
-This writes `results/summary_test.csv`, `results/wilcoxon_test.csv` and `results/learning_curves.png`.
+This writes `results/summary_test.csv`, `results/wilcoxon_test.csv`, `results/learning_curves.png` and,
+if step 6 was run, `results/fullres/summary_fullres.csv` and `results/fullres/wilcoxon_fullres.csv`.
 
 ## Methods in short
 
@@ -200,8 +239,8 @@ This writes `results/summary_test.csv`, `results/wilcoxon_test.csv` and `results
 - 10 test patients: only large differences reach significance.
 - One atlas (P_203). A patient whose anatomy or field of view differs from it (e.g. P_042) is
   difficult for every method. Multi-atlas label fusion is evaluated separately.
-- The canals are thin (a few voxels wide), so their Dice is low for every method, and Dice values at
-  0.6 mm and 0.9 mm are computed on different grids.
+- The canals are thin (a few voxels wide), so their Dice is low for every method. Dice values in the
+  first table are computed on each method's own grid; the 0.3 mm table is the fair comparison.
 - The DL runtimes in the table were measured on a GPU for the 0.6 mm models and on a CPU for the rest,
   so they are not directly comparable.
 - GPU training is not bit-for-bit deterministic, so retraining gives slightly different numbers.
