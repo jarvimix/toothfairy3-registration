@@ -1,0 +1,29 @@
+question,A,B,metric,mean_A,mean_B,B_better_in,p
+Dice loss @0.9 mm,VM 0.9 mm NCC,VM 0.9 mm NCC+Dice,dice_mandible,0.804,0.811,6/10,0.2324
+Dice loss @0.9 mm,VM 0.9 mm NCC,VM 0.9 mm NCC+Dice,dice_L_canal,0.057,0.3,10/10,0.002
+Dice loss @0.9 mm,VM 0.9 mm NCC,VM 0.9 mm NCC+Dice,dice_R_canal,0.091,0.282,9/10,0.0195
+Dice loss @0.9 mm,VM 0.9 mm NCC,VM 0.9 mm NCC+Dice,hd95_mandible,3.64,3.014,7/10,0.0156
+Dice loss @0.6 mm,VM 0.6 mm NCC,VM 0.6 mm NCC+Dice,dice_mandible,0.774,0.83,10/10,0.002
+Dice loss @0.6 mm,VM 0.6 mm NCC,VM 0.6 mm NCC+Dice,dice_L_canal,0.079,0.301,10/10,0.002
+Dice loss @0.6 mm,VM 0.6 mm NCC,VM 0.6 mm NCC+Dice,dice_R_canal,0.089,0.249,9/10,0.0488
+Dice loss @0.6 mm,VM 0.6 mm NCC,VM 0.6 mm NCC+Dice,hd95_mandible,4.561,3.406,10/10,0.002
+Resolution (NCC),VM 0.9 mm NCC,VM 0.6 mm NCC,dice_mandible,0.804,0.774,4/10,0.2324
+Resolution (NCC),VM 0.9 mm NCC,VM 0.6 mm NCC,dice_L_canal,0.057,0.079,5/10,0.2188
+Resolution (NCC),VM 0.9 mm NCC,VM 0.6 mm NCC,dice_R_canal,0.091,0.089,3/10,0.7422
+Resolution (NCC),VM 0.9 mm NCC,VM 0.6 mm NCC,hd95_mandible,3.64,4.561,2/10,0.0371
+Resolution (NCC+Dice),VM 0.9 mm NCC+Dice,VM 0.6 mm NCC+Dice,dice_mandible,0.811,0.83,8/10,0.084
+Resolution (NCC+Dice),VM 0.9 mm NCC+Dice,VM 0.6 mm NCC+Dice,dice_L_canal,0.3,0.301,5/10,0.8457
+Resolution (NCC+Dice),VM 0.9 mm NCC+Dice,VM 0.6 mm NCC+Dice,dice_R_canal,0.282,0.249,4/10,0.625
+Resolution (NCC+Dice),VM 0.9 mm NCC+Dice,VM 0.6 mm NCC+Dice,hd95_mandible,3.014,3.406,4/10,0.2324
+DL vs classical,Classical (B-spline),VM 0.9 mm NCC,dice_mandible,0.801,0.804,7/10,0.5566
+DL vs classical,Classical (B-spline),VM 0.9 mm NCC,dice_L_canal,0.164,0.057,2/10,0.0488
+DL vs classical,Classical (B-spline),VM 0.9 mm NCC,dice_R_canal,0.142,0.091,3/10,0.1602
+DL vs classical,Classical (B-spline),VM 0.9 mm NCC,hd95_mandible,2.731,3.64,3/10,0.0898
+DL vs classical,Classical (B-spline),VM 0.9 mm NCC+Dice,dice_mandible,0.801,0.811,7/10,0.375
+DL vs classical,Classical (B-spline),VM 0.9 mm NCC+Dice,dice_L_canal,0.164,0.3,7/10,0.1055
+DL vs classical,Classical (B-spline),VM 0.9 mm NCC+Dice,dice_R_canal,0.142,0.282,9/10,0.0488
+DL vs classical,Classical (B-spline),VM 0.9 mm NCC+Dice,hd95_mandible,2.731,3.014,3/10,0.2871
+DL vs classical,Classical (B-spline),VM 0.6 mm NCC+Dice,dice_mandible,0.801,0.83,9/10,0.0488
+DL vs classical,Classical (B-spline),VM 0.6 mm NCC+Dice,dice_L_canal,0.164,0.301,8/10,0.084
+DL vs classical,Classical (B-spline),VM 0.6 mm NCC+Dice,dice_R_canal,0.142,0.249,6/10,0.1934
+DL vs classical,Classical (B-spline),VM 0.6 mm NCC+Dice,hd95_mandible,2.731,3.406,4/10,0.2754
