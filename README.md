@@ -151,6 +151,7 @@ requirements.txt
 run_pipeline.sh           CPU part of the pipeline in one command (steps 1–3 below)
 src/
   make_splits.py          choose the atlas and create splits.json
+  prepare_full_seta.py    expand the training split to all Set A cases and prepare Kaggle ZIPs
   preprocess.py           contrast (HU window), Gaussian anti-aliasing filter, resampling, label merging
   registration.py         Part 1: classical registration (filters, bone mask = morphology,
                           Fourier cross-correlation init, affine + B-spline) and the metrics
@@ -212,10 +213,33 @@ https://ditto.ing.unimore.it/toothfairy3/license/). The scripts expect the nnU-N
 Only **Set A** (`ToothFairy3P_*`: one scanner, mandible-centred field of view) is used. Labels 1 (lower
 jawbone), 3 and 4 (left and right IAN canal) are merged to 1 = mandible, 2 = left canal, 3 = right canal.
 
+## Preparing all Set A cases for a larger training run
+
+The published experiments use 40 training cases, 10 validation cases, 10 test cases, and P_203 as the
+atlas. To use all 412 Set A P scans without changing the existing validation/test patients or atlas,
+run this from the repository root:
+
+```bash
+python src/prepare_full_seta.py /path/to/ToothFairy3_v02 \
+  --out-root /path/to/ToothFairy3_SetA_full --resolution both
+```
+
+The script preserves P_203 and the repository's validation/test IDs, then puts every remaining P case
+in training (391 train, 10 validation, 10 test, plus the atlas reference). It runs the repository's
+preprocessing and affine-prealignment scripts at both 0.9 mm and 0.6 mm, then creates
+`toothfairy3_setA_full_09_affine.zip` and `toothfairy3_setA_full_06_affine.zip` under the output
+folder. These packages contain the processed data, expanded `splits.json`, and training/evaluation
+code for Kaggle. The original raw dataset is read-only input and is not modified. The preprocessing
+steps skip completed cases, so rerunning after interruption resumes work.
+
+This is a new training split. The published checkpoints and test results were produced with only 40
+training cases, so retrain models on the expanded split and do not compare them as if only one
+hyperparameter changed.
+
 ## Reproducing the results
 
 All commands are run from the repository root. `splits.json` is part of the repository, so step 1
-reproduces exactly our split.
+reproduces exactly our published split.
 
 ### 1–3. Preprocessing, classical method, affine pre-alignment (CPU)
 
