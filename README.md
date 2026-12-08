@@ -100,6 +100,28 @@ grid and region by `src/evaluate_segmentation.py` (row in italics above). It is 
 (mandible 0.955, canals 0.75), which shows the price of annotating a single atlas instead of 41 scans.
 Files: `results/segmentation/`.
 
+### All 46 structures by registration
+
+Registration can transfer any label, so the same transforms (nothing retrained) were also applied to the
+atlas's full 46-class label map and compared with the supervised U-Net per class
+(`src/evaluate_all_labels.py`, `results/all_labels/`; mean Dice over the classes present, 10 test patients):
+
+| Group | Affine | Classical | VoxelMorph NCC | VoxelMorph NCC + Dice | Segmentation U-Net |
+|---|---|---|---|---|---|
+| All 46 classes | 0.208 | 0.272 | 0.299 | **0.308** | *0.567* |
+| Lower jawbone | 0.614 | 0.797 | 0.818 | **0.839** | *0.955* |
+| Inferior alveolar canals | 0.048 | 0.158 | 0.074 | **0.336** | *0.751* |
+| Sinuses + pharynx | 0.331 | 0.414 | 0.632 | **0.634** | *0.737* |
+| Teeth (32) | 0.243 | 0.306 | **0.345** | 0.338 | *0.613* |
+| Bridge, crown, implant | 0 | 0 | 0 | 0 | *0.208* |
+| Incisive/lingual canals, pulp | 0.052 | 0.049 | **0.080** | 0.070 | *0.411* |
+
+Registration works for large structures that every patient has, and fails where patients differ in what
+they have: a tooth the atlas has but the patient lacks (or the reverse) is always wrong, and dental work
+(bridges, crowns, implants) cannot be transferred from an atlas without any. VoxelMorph NCC + Dice is the
+best registration method here too (mean 0.308 vs 0.272 for classical, 8/10 patients). The upper jaw lies
+mostly outside the mandible-centred region scored here, so its Dice is low for every method.
+
 ### Example
 
 ![Atlas labels transferred onto test patient P_133](results/qualitative_P133.png)
@@ -142,6 +164,7 @@ src/
   evaluate_fullres.py     all methods re-scored on the original 0.3 mm grid (common-grid comparison)
   ToothFairy3_09mm_MultiAtlas_ExistingCheckpoint.ipynb, ..._06mm_...   multi-atlas K = 1, 3, 5
   evaluate_segmentation.py  supervised segmentation reference, scored like the registration methods
+  evaluate_all_labels.py  all 46 structures transferred by registration vs. the segmentation U-Net
   make_figure.py          qualitative figure (one test patient, all methods)
   time_methods.py         runtime of all methods on one machine
   analyze_results.py      results table, Wilcoxon tests and learning curves
@@ -155,6 +178,7 @@ results/
   fullres/                common-grid (0.3 mm) evaluation: per patient, summary, Wilcoxon
   multiatlas09/, multiatlas06mm/   multi-atlas validation and test results
   segmentation/           supervised segmentation reference on the test set
+  all_labels/             all 46 structures: per patient, per class, summary
   qualitative_P133.png, runtime_cpu.csv
   summary_test.csv, wilcoxon_test.csv, learning_curves.png
 ```
