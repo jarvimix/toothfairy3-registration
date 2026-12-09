@@ -39,6 +39,12 @@ def load_methods(r: Path, affine_log: Path) -> dict:
     }
     for k, f in files.items():
         m[k] = pd.read_csv(f).set_index("fixed")
+    # models trained on all 391 Set A training cases, when their results have been downloaded
+    full = {"VM 0.9 mm NCC+Dice (391 train)": r / "kaggle_full09/test_full_09_dice.csv",
+            "VM 0.6 mm NCC+Dice (391 train)": r / "kaggle_full06/test_full_06_dice.csv"}
+    for k, f in full.items():
+        if f.exists():
+            m[k] = pd.read_csv(f).set_index("fixed")
     order = m["Classical (B-spline)"].index
     return {k: v.loc[order] for k, v in m.items()}
 
@@ -63,19 +69,24 @@ PAIRS = [
     ("Classical (B-spline)", "VM 0.9 mm NCC", "DL vs classical"),
     ("Classical (B-spline)", "VM 0.9 mm NCC+Dice", "DL vs classical"),
     ("Classical (B-spline)", "VM 0.6 mm NCC+Dice", "DL vs classical"),
+    ("VM 0.9 mm NCC+Dice", "VM 0.9 mm NCC+Dice (391 train)", "Training cases 40 -> 391 @0.9 mm"),
+    ("VM 0.6 mm NCC+Dice", "VM 0.6 mm NCC+Dice (391 train)", "Training cases 40 -> 391 @0.6 mm"),
 ]
 
 
 def load_fullres(f: Path) -> dict:
     d = pd.read_csv(f)
     order = ["No registration", "Affine pre-alignment", "Classical (B-spline)", "VM 0.9 mm NCC",
-             "VM 0.9 mm NCC+Dice", "VM 0.6 mm NCC", "VM 0.6 mm NCC+Dice"]
+             "VM 0.9 mm NCC+Dice", "VM 0.6 mm NCC", "VM 0.6 mm NCC+Dice",
+             "VM 0.9 mm NCC+Dice (391 train)", "VM 0.6 mm NCC+Dice (391 train)"]
     return {m: d[d.method == m].set_index("fixed").sort_index() for m in order if (d.method == m).any()}
 
 
 def tests(methods: dict) -> pd.DataFrame:
     rows = []
     for a, b, q in PAIRS:
+        if a not in methods or b not in methods:
+            continue
         for metric in [f"dice_{s}" for s in STRUCT] + ["hd95_mandible"]:
             x, y = methods[a][metric], methods[b][metric]
             better = (y < x) if metric.startswith("hd95") else (y > x)

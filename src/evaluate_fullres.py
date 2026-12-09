@@ -17,6 +17,7 @@ grid after the affine mapping, at 0.6 and 0.9 mm) are scored, the same mask for 
 
 Usage (from the repo root):
   python src/evaluate_fullres.py --raw <dataset_dir> --out results/fullres/test_fullres.csv
+Running it again only computes the (patient, method) pairs missing from the output file.
 """
 import argparse
 import csv
@@ -42,6 +43,12 @@ RES = {  # resolution -> (preprocessed dir, affine-aligned dir, {method name: mo
     "0.6": ("data/preprocessed_06", "data/preprocessed_06_affine",
             {"VM 0.6 mm NCC": "models/best_06_ncc.pt", "VM 0.6 mm NCC+Dice": "models/best_06_dice.pt"}),
 }
+# Models trained on all 391 Set A training cases (prepare_full_seta.py), evaluated when the file exists
+FULL = {"0.9": ("VM 0.9 mm NCC+Dice (391 train)", "models/best_full_09_dice.pt"),
+        "0.6": ("VM 0.6 mm NCC+Dice (391 train)", "models/best_full_06_dice.pt")}
+for _res, (_name, _file) in FULL.items():
+    if Path(_file).exists():
+        RES[_res][2][_name] = _file
 
 
 def raw_labels(raw_dir, cid):
@@ -122,8 +129,10 @@ def score(pred, gt, mask, spacing):
     return row
 
 
-def evaluate_case(cid, atlas, raw_dir, models):
+def evaluate_case(cid, atlas, raw_dir, models, need=None):
+    """Scores of the methods in `need` (all methods if None) for one patient."""
     t0 = time.time()
+    want = lambda name: need is None or name in need                     # noqa: E731
     P, AL = raw_labels(raw_dir, cid), raw_labels(raw_dir, atlas)
     transforms = {"No registration": sitk.Transform()}
     masks = []
@@ -145,6 +154,8 @@ def evaluate_case(cid, atlas, raw_dir, models):
         f = torch.from_numpy(stored)[None, None]
         m = torch.from_numpy(sitk.GetArrayFromImage(fi_atlas))[None, None]
         for name, model in models[res].items():
+            if not want(name):
+                continue
             with torch.no_grad():
                 _, u = model(m, f)
             D = displacement_transform(u[0].numpy(), fi_atlas)
@@ -154,10 +165,11 @@ def evaluate_case(cid, atlas, raw_dir, models):
     fixed = sitk.ReadImage(f"{pre}/{cid}_img.nii.gz", sitk.sitkFloat32)
     moving = sitk.ReadImage(f"{pre}/{atlas}_img.nii.gz", sitk.sitkFloat32)
     # one thread: the random metric sampling (seed 0) is then repeatable on a given machine, as in test_classical.py
-    threads = sitk.ProcessObject.GetGlobalDefaultNumberOfThreads()
-    sitk.ProcessObject.SetGlobalDefaultNumberOfThreads(1)
-    transforms["Classical (B-spline)"] = register(fixed, moving, **CONFIGS["F gauss+mask+fourier"])[3]
-    sitk.ProcessObject.SetGlobalDefaultNumberOfThreads(threads)
+    if want("Classical (B-spline)"):
+        threads = sitk.ProcessObject.GetGlobalDefaultNumberOfThreads()
+        sitk.ProcessObject.SetGlobalDefaultNumberOfThreads(1)
+        transforms["Classical (B-spline)"] = register(fixed, moving, **CONFIGS["F gauss+mask+fourier"])[3]
+        sitk.ProcessObject.SetGlobalDefaultNumberOfThreads(threads)
 
     mask_img = masks[0]
     for mk in masks[1:]:
@@ -172,6 +184,8 @@ def evaluate_case(cid, atlas, raw_dir, models):
     spacing = P.GetSpacing()
     rows = []
     for name, tx in transforms.items():
+        if not want(name):
+            continue
         pred = sitk.GetArrayFromImage(sitk.Resample(AL, P_c, tx, sitk.sitkNearestNeighbor, 0, sitk.sitkUInt8))
         row = {"fixed": cid, "method": name, "scored_voxels": int(mask.sum())}
         row.update(score(pred, gt, mask, spacing))
@@ -203,13 +217,18 @@ if __name__ == "__main__":
             models[res][name] = net.eval()
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    done = set()
+    # rerunning only adds the (patient, method) rows that are missing, e.g. after a new model was added
+    methods = {"No registration", "Affine pre-alignment", "Classical (B-spline)"}
+    methods |= {name for res in models.values() for name in res}
+    done = {}
     if out.exists():
-        done = {r["fixed"] for r in csv.DictReader(open(out))}
+        for r in csv.DictReader(open(out)):
+            done.setdefault(r["fixed"], set()).add(r["method"])
     for cid in args.cases or splits[args.split]:
-        if cid in done:
+        need = methods - done.get(cid, set())
+        if not need:
             continue
-        rows = evaluate_case(cid, atlas, args.raw, models)
+        rows = evaluate_case(cid, atlas, args.raw, models, need)
         new = not out.exists()
         with open(out, "a", newline="") as fh:
             w = csv.DictWriter(fh, list(rows[0]))

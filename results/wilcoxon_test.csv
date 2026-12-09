@@ -18,7 +18,7 @@ Resolution (NCC+Dice),VM 0.9 mm NCC+Dice,VM 0.6 mm NCC+Dice,hd95_mandible,2.672,
 DL vs classical,Classical (B-spline),VM 0.9 mm NCC,dice_mandible,0.801,0.804,7/10,0.5566
 DL vs classical,Classical (B-spline),VM 0.9 mm NCC,dice_L_canal,0.164,0.057,2/10,0.0488
 DL vs classical,Classical (B-spline),VM 0.9 mm NCC,dice_R_canal,0.142,0.091,3/10,0.1602
-DL vs classical,Classical (B-spline),VM 0.9 mm NCC,hd95_mandible,2.731,3.64,3/10,0.0898
+DL vs classical,Classical (B-spline),VM 0.9 mm NCC,hd95_mandible,2.731,3.64,3/10,0.1055
 DL vs classical,Classical (B-spline),VM 0.9 mm NCC+Dice,dice_mandible,0.801,0.825,9/10,0.0098
 DL vs classical,Classical (B-spline),VM 0.9 mm NCC+Dice,dice_L_canal,0.164,0.326,9/10,0.0488
 DL vs classical,Classical (B-spline),VM 0.9 mm NCC+Dice,dice_R_canal,0.142,0.31,9/10,0.0195
@@ -27,3 +27,7 @@ DL vs classical,Classical (B-spline),VM 0.6 mm NCC+Dice,dice_mandible,0.801,0.82
 DL vs classical,Classical (B-spline),VM 0.6 mm NCC+Dice,dice_L_canal,0.164,0.272,8/10,0.084
 DL vs classical,Classical (B-spline),VM 0.6 mm NCC+Dice,dice_R_canal,0.142,0.216,6/10,0.375
 DL vs classical,Classical (B-spline),VM 0.6 mm NCC+Dice,hd95_mandible,2.731,3.317,4/10,0.2754
+Training cases 40 -> 391 @0.9 mm,VM 0.9 mm NCC+Dice,VM 0.9 mm NCC+Dice (391 train),dice_mandible,0.825,0.833,8/10,0.0098
+Training cases 40 -> 391 @0.9 mm,VM 0.9 mm NCC+Dice,VM 0.9 mm NCC+Dice (391 train),dice_L_canal,0.326,0.342,5/10,0.625
+Training cases 40 -> 391 @0.9 mm,VM 0.9 mm NCC+Dice,VM 0.9 mm NCC+Dice (391 train),dice_R_canal,0.31,0.324,6/10,0.625
+Training cases 40 -> 391 @0.9 mm,VM 0.9 mm NCC+Dice,VM 0.9 mm NCC+Dice (391 train),hd95_mandible,2.672,2.67,6/10,0.4375

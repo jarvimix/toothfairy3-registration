@@ -10,6 +10,7 @@ both the prediction and the ground truth is left out of the mean (not counted as
 
 Usage (from the repo root):
   python src/evaluate_all_labels.py --raw <dataset_dir> --out results/all_labels/test_all_labels.csv
+Running it again only computes the (patient, method) pairs missing from the output file.
 """
 import argparse
 import csv
@@ -24,7 +25,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ablation import CONFIGS  # noqa: E402
-from evaluate_fullres import displacement_transform, fov_mask, recover_affine  # noqa: E402
+from evaluate_fullres import FULL, displacement_transform, fov_mask, recover_affine  # noqa: E402
 from evaluate_segmentation import LABEL_VALUES, NUM_CLASSES, UNet3D, predict_case  # noqa: E402
 from model import VoxelMorph  # noqa: E402
 from registration import register  # noqa: E402
@@ -54,6 +55,26 @@ def dice_per_class(pred, gt, mask):
     return row
 
 
+GROUPS = {"Jaws": NAMES[0:2], "Canals (IAC)": NAMES[2:4], "Sinuses + pharynx": NAMES[4:7],
+          "Teeth (32)": NAMES[10:42], "Dental work": NAMES[7:10], "Small canals + pulp": NAMES[42:46]}
+
+
+def summarize(csv_path):
+    """per_class_dice.csv (mean over patients) and summary_all_labels.csv (all 46: mean of the per-patient
+    means; groups: mean over all patient-class values of the group), next to the per-patient file."""
+    import pandas as pd
+    d = pd.read_csv(csv_path)
+    order = list(dict.fromkeys(d["method"]))
+    d.groupby("method", sort=False)[NAMES].mean().T[order].to_csv(Path(csv_path).parent / "per_class_dice.csv", float_format="%.3f")
+    rows = []
+    for m in order:
+        g = d[d["method"] == m]
+        row = {"method": m, "All 46 (mean)": np.nanmean(g[NAMES].values, axis=1).mean()}
+        row.update({k: np.nanmean(g[cols].values) for k, cols in GROUPS.items()})
+        rows.append(row)
+    pd.DataFrame(rows).to_csv(Path(csv_path).parent / "summary_all_labels.csv", index=False, float_format="%.3f")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--raw", required=True)
@@ -66,7 +87,10 @@ if __name__ == "__main__":
     pre, pre_aff = "data/preprocessed", "data/preprocessed_affine"
     fi_atlas = sitk.ReadImage(f"{pre}/{atlas}_img.nii.gz", sitk.sitkFloat32)
     nets = {}
-    for name, f in {"VM 0.9 mm NCC": "models/best_09_ncc.pt", "VM 0.9 mm NCC+Dice": "models/best_09_dice.pt"}.items():
+    files = {"VM 0.9 mm NCC": "models/best_09_ncc.pt", "VM 0.9 mm NCC+Dice": "models/best_09_dice.pt"}
+    if Path(FULL["0.9"][1]).exists():                     # model trained on all 391 Set A cases
+        files[FULL["0.9"][0]] = FULL["0.9"][1]
+    for name, f in files.items():
         net = VoxelMorph(sitk.GetArrayFromImage(fi_atlas).shape)
         net.load_state_dict(torch.load(f, map_location="cpu"))
         nets[name] = net.eval()
@@ -77,7 +101,15 @@ if __name__ == "__main__":
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     first = not out.exists()
+    methods = {"Affine pre-alignment", "Classical (B-spline)", "Segmentation U-Net (supervised)"} | set(nets)
+    done = {}
+    if out.exists():
+        for r in csv.DictReader(open(out)):
+            done.setdefault(r["fixed"], set()).add(r["method"])
     for cid in splits["test"]:
+        need = methods - done.get(cid, set())
+        if not need:
+            continue
         t0 = time.time()
         P = read_labels(f"{args.raw}/labelsTr/{cid}.nii.gz")
         gt = sitk.GetArrayFromImage(P)
@@ -87,20 +119,24 @@ if __name__ == "__main__":
         mask = sitk.GetArrayFromImage(sitk.And(fov_mask(P, fi_atlas, A_inv),
                                                fov_mask(P, mi_case, sitk.Transform()))).astype(bool)
         tx = {"Affine pre-alignment": A_inv}
-        threads = sitk.ProcessObject.GetGlobalDefaultNumberOfThreads()
-        sitk.ProcessObject.SetGlobalDefaultNumberOfThreads(1)
-        tx["Classical (B-spline)"] = register(mi_case, fi_atlas, **CONFIGS["F gauss+mask+fourier"])[3]
-        sitk.ProcessObject.SetGlobalDefaultNumberOfThreads(threads)
+        if "Classical (B-spline)" in need:
+            threads = sitk.ProcessObject.GetGlobalDefaultNumberOfThreads()
+            sitk.ProcessObject.SetGlobalDefaultNumberOfThreads(1)
+            tx["Classical (B-spline)"] = register(mi_case, fi_atlas, **CONFIGS["F gauss+mask+fourier"])[3]
+            sitk.ProcessObject.SetGlobalDefaultNumberOfThreads(threads)
         m = torch.from_numpy(sitk.GetArrayFromImage(fi_atlas))[None, None]
         f = torch.from_numpy(sitk.GetArrayFromImage(stored))[None, None]
         for name, net in nets.items():
+            if name not in need:
+                continue
             with torch.no_grad():
                 _, u = net(m, f)
             tx[name] = sitk.CompositeTransform([displacement_transform(u[0].numpy(), fi_atlas), A_inv])
         preds = {k: sitk.GetArrayFromImage(sitk.Resample(AL, P, t, sitk.sitkNearestNeighbor, 0, sitk.sitkUInt8))
-                 for k, t in tx.items()}
-        img = sitk.ReadImage(f"{args.raw}/imagesTr/{cid}_0000.nii.gz", sitk.sitkFloat32)
-        preds["Segmentation U-Net (supervised)"] = sitk.GetArrayFromImage(predict_case(seg, img))
+                 for k, t in tx.items() if k in need}
+        if "Segmentation U-Net (supervised)" in need:
+            img = sitk.ReadImage(f"{args.raw}/imagesTr/{cid}_0000.nii.gz", sitk.sitkFloat32)
+            preds["Segmentation U-Net (supervised)"] = sitk.GetArrayFromImage(predict_case(seg, img))
         rows = [{"fixed": cid, "method": k, **dice_per_class(p, gt, mask)} for k, p in preds.items()]
         with open(out, "a", newline="") as fh:
             w = csv.DictWriter(fh, list(rows[0]))
@@ -110,3 +146,4 @@ if __name__ == "__main__":
             w.writerows(rows)
         print(cid, " | ".join(f"{r['method']}: {np.nanmean([r[n] for n in NAMES]):.3f}" for r in rows),
               f"({time.time() - t0:.0f}s)", flush=True)
+    summarize(out)
