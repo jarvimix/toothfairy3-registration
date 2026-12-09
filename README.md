@@ -41,6 +41,8 @@ Wilcoxon signed-rank tests: `results/wilcoxon_test.csv`.
   Dice scores (mandible p = 0.010, left canal p = 0.049, right canal p = 0.020) with a similar HD95, and
   is about 4× faster on the same CPU (1.8 s vs 8.1 s per registration; ~0.2 s on a GPU).
 - None of the learned deformations fold (0 % voxels with a Jacobian determinant ≤ 0).
+- Ten times more training patients (391 instead of 40, same number of training steps) improves the
+  mandible slightly but significantly, and not the canals (see *More training data* below).
 
 ![Validation Dice per epoch](results/learning_curves.png)
 
@@ -68,6 +70,30 @@ mandible is identical (0.839 vs 0.839) and the left canal is even worse at 0.6 m
 (p = 0.027); its HD95 is not significantly different (p = 0.56). Files: `results/fullres/` (per patient, summary, Wilcoxon).
 The classical registration is redone here with one thread, like in `test_classical.py`; its random metric
 sampling makes the canal Dice vary by a few hundredths between machines.
+
+### More training data: all 391 Set A training cases
+
+The best model (0.9 mm, NCC + Dice) was retrained on every Set A case that is not the atlas, a
+validation or a test patient: 391 training cases instead of 40 (`src/prepare_full_seta.py`). Everything
+else is identical, including the number of training steps (60 epochs × 200 random pairs), so each
+patient is seen about 30 times instead of about 300. Same 10 test patients; Wilcoxon, n = 10:
+
+| 0.9 mm, NCC + Dice | Mandible Dice | L canal Dice | R canal Dice | Mandible HD95 (mm) |
+|---|---|---|---|---|
+| 40 training cases, own grid | 0.825 ± 0.065 | 0.326 ± 0.122 | 0.310 ± 0.172 | 2.67 ± 2.08 |
+| 391 training cases, own grid | 0.833 ± 0.054 | 0.342 ± 0.087 | 0.324 ± 0.127 | 2.67 ± 1.87 |
+| p (391 better in) | 0.010 (8/10) | 0.63 (5/10) | 0.63 (6/10) | 0.44 (6/10) |
+| 40 training cases, 0.3 mm grid | 0.839 ± 0.067 | 0.343 ± 0.130 | 0.330 ± 0.188 | 3.30 ± 3.25 |
+| 391 training cases, 0.3 mm grid | 0.848 ± 0.060 | 0.357 ± 0.109 | 0.341 ± 0.144 | 3.24 ± 3.07 |
+| p (391 better in) | 0.010 (9/10) | 0.77 (5/10) | 0.70 (5/10) | 0.70 (6/10) |
+
+On all 46 structures (next sections) the mean Dice rises from 0.308 to 0.317, better in 10/10 patients
+(p = 0.002), mostly through the teeth (0.338 → 0.349); the sinuses + pharynx group drops (0.634 → 0.597).
+More data therefore gives a small, consistent gain on large structures, but the canals stay at
+Dice ≈ 0.34: their limit is the single-atlas label transfer, not the amount of training data. With
+10× more patients but the same number of steps the network may also be under-trained; a longer run was
+not tested. Files: `results/kaggle_full09/`, and the `(391 train)` rows in `results/fullres/` and
+`results/all_labels/`.
 
 ### Multi-atlas label fusion
 
@@ -170,12 +196,13 @@ src/
   time_methods.py         runtime of all methods on one machine
   analyze_results.py      results table, Wilcoxon tests and learning curves
   classical.py            first proof-of-concept on two scans (kept for reference, not used for results)
-models/                   trained weights (best validation epoch) of the four networks
+models/                   trained weights (best validation epoch) of the networks
 results/
   ablation/               Part 1 ablation on the validation set
   test_classical.csv      Part 1 test results
   colab_09/               0.9 mm networks: training logs, configs, test results
   kaggle_06/              0.6 mm networks: training logs, test results
+  kaggle_full09/          0.9 mm NCC + Dice trained on all 391 Set A training cases: logs, test results
   fullres/                common-grid (0.3 mm) evaluation: per patient, summary, Wilcoxon
   multiatlas09/, multiatlas06mm/   multi-atlas validation and test results
   segmentation/           supervised segmentation reference on the test set
@@ -236,6 +263,17 @@ This is a new training split. The published checkpoints and test results were pr
 training cases, so retrain models on the expanded split and do not compare them as if only one
 hyperparameter changed.
 
+Training on Kaggle (upload the ZIP as a dataset, GPU T4, unzip to the working folder):
+
+```bash
+python src/train.py --data data/preprocessed_affine --out run_full_09_dice --epochs 60 --pairs-per-epoch 200 --lambda-dice 0.5
+python src/evaluate.py --model run_full_09_dice/best.pt --data data/preprocessed_affine --split test --out test_full_09_dice.csv
+```
+
+`evaluate_fullres.py`, `evaluate_all_labels.py` and `analyze_results.py` include the model automatically
+when `models/best_full_09_dice.pt` (or `best_full_06_dice.pt`) exists; rerunning the two evaluation
+scripts only computes the patient–method pairs missing from their output files.
+
 ## Reproducing the results
 
 All commands are run from the repository root. `splits.json` is part of the repository, so step 1
@@ -292,6 +330,7 @@ them, which were continued with `--resume` (`log.csv` holds all epochs of each r
 | `best_09_dice.pt` | 0.9 mm, NCC + Dice | 60 |
 | `best_06_ncc.pt` | 0.6 mm, NCC | 57 |
 | `best_06_dice.pt` | 0.6 mm, NCC + Dice | 60 |
+| `best_full_09_dice.pt` | 0.9 mm, NCC + Dice, 391 training cases (Kaggle T4, 234 s/epoch) | 51 |
 
 ### 5. Test evaluation
 
@@ -302,6 +341,7 @@ python src/evaluate.py --model models/best_09_ncc.pt  --data data/preprocessed_a
 python src/evaluate.py --model models/best_09_dice.pt --data data/preprocessed_affine    --split test --out results/colab_09/test_run2.csv
 python src/evaluate.py --model models/best_06_ncc.pt  --data data/preprocessed_06_affine --split test --out results/kaggle_06/test_06_ncc.csv
 python src/evaluate.py --model models/best_06_dice.pt --data data/preprocessed_06_affine --split test --out results/kaggle_06/test_06_dice.csv
+python src/evaluate.py --model models/best_full_09_dice.pt --data data/preprocessed_affine --split test --out results/kaggle_full09/test_full_09_dice.csv
 ```
 
 A model only works with data of its own resolution (`best_09_*` with `preprocessed_affine`,

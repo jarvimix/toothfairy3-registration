@@ -18,3 +18,6 @@ __pycache__/
 pipeline.log
 *.zip
 kaggle_upload*/
+
+# Safari-unzipped copy of a checkpoint (the real file is models/best_full_09_dice.pt)
+results/kaggle_full09/best/

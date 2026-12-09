@@ -27,3 +27,7 @@ DL vs classical,Classical (B-spline),VM 0.6 mm NCC+Dice,dice_mandible,0.806,0.83
 DL vs classical,Classical (B-spline),VM 0.6 mm NCC+Dice,dice_L_canal,0.194,0.256,7/10,0.1934
 DL vs classical,Classical (B-spline),VM 0.6 mm NCC+Dice,dice_R_canal,0.133,0.223,6/10,0.3223
 DL vs classical,Classical (B-spline),VM 0.6 mm NCC+Dice,hd95_mandible,3.081,3.396,4/10,0.4922
+Training cases 40 -> 391 @0.9 mm,VM 0.9 mm NCC+Dice,VM 0.9 mm NCC+Dice (391 train),dice_mandible,0.839,0.848,9/10,0.0098
+Training cases 40 -> 391 @0.9 mm,VM 0.9 mm NCC+Dice,VM 0.9 mm NCC+Dice (391 train),dice_L_canal,0.343,0.357,5/10,0.7695
+Training cases 40 -> 391 @0.9 mm,VM 0.9 mm NCC+Dice,VM 0.9 mm NCC+Dice (391 train),dice_R_canal,0.33,0.341,5/10,0.6953
+Training cases 40 -> 391 @0.9 mm,VM 0.9 mm NCC+Dice,VM 0.9 mm NCC+Dice (391 train),hd95_mandible,3.295,3.236,6/10,0.6953
