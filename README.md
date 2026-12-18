@@ -5,10 +5,10 @@
 One labelled **atlas** CBCT scan is deformably registered onto each new patient, and its labels of the
 **mandible** and the **left and right inferior alveolar canals** are transferred with the deformation.
 We compare a classical SimpleITK affine + B-spline registration with a VoxelMorph-style network trained with
-PyTorch, on the same 10 test patients of ToothFairy3 (Set A). The full write-up is the IEEE paper in
-[`paper/main.pdf`](paper/main.pdf).
+PyTorch, on the same 10 test patients of ToothFairy3 (Set A). The full write-up is the IEEE paper:
+[final PDF](Atlas_Based_Registration_of_Dental_CBCT__Classical_B_Spline_versus_Learned_Registration_for_the_Mandible_and_Inferior_Alveol.pdf).
 
-The link of the challange:
+The link of the challenge:
 https://toothfairy3.grand-challenge.org/toothfairy3/
 
 ## Main results (test set, 10 patients, common 0.3 mm grid, mean Dice)
@@ -77,7 +77,7 @@ results/
   all_46_structures/         all 46 ToothFairy3 classes transferred by registration vs. the U-Net
   figures/                   qualitative example and learning curves
   runtime_cpu.csv            runtime of all methods on one CPU
-paper/                       IEEE paper (LaTeX source and PDF)
+paper/                       LaTeX source of the paper (the final PDF is in the repository root)
 ```
 
 The dataset and the preprocessed data (`data/`) are not in the repository because of their size and the
