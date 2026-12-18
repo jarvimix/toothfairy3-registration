@@ -2,7 +2,7 @@
 
 Usage (from the repo root):
   python src/evaluate.py --model models/best_06_dice.pt --data data/preprocessed_06_affine --split test \
-      --out results/kaggle_06/test_06_dice.csv
+      --out results/voxelmorph_06mm_40/dice_test.csv
 The volume size is read from the data, so the same script evaluates the 0.9 mm and the 0.6 mm models.
 
 Metrics per pair: Dice and HD95 (mm) for mandible, left and right IAN canal, % folding

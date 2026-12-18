@@ -9,7 +9,7 @@ Pulp labels 111-148 are merged into 150, as in the official ToothFairy3 evaluati
 both the prediction and the ground truth is left out of the mean (not counted as Dice 1).
 
 Usage (from the repo root):
-  python src/evaluate_all_labels.py --raw <dataset_dir> --out results/all_labels/test_all_labels.csv
+  python src/evaluate_all_labels.py --raw <dataset_dir> --out results/all_46_structures/test_all_labels.csv
 Running it again only computes the (patient, method) pairs missing from the output file.
 """
 import argparse
@@ -78,8 +78,8 @@ def summarize(csv_path):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--raw", required=True)
-    ap.add_argument("--seg-model", default="segmentation/unet3d_46_best.pt")
-    ap.add_argument("--out", default="results/all_labels/test_all_labels.csv")
+    ap.add_argument("--seg-model", default="models/unet3d_46_best.pt")
+    ap.add_argument("--out", default="results/all_46_structures/test_all_labels.csv")
     args = ap.parse_args()
     torch.set_num_threads(2)
     splits = json.load(open("splits.json"))

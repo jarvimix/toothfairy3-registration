@@ -1,0 +1,65 @@
+device: cuda
+volume size (96, 192, 192), parameters 301,411
+epoch   1 loss 0.1988 | val Dice mandible 0.648 L 0.057 R 0.043 | 823s
+epoch   2 loss 0.1953 | val Dice mandible 0.648 L 0.057 R 0.043 | 823s
+epoch   3 loss 0.1946 | val Dice mandible 0.650 L 0.057 R 0.043 | 823s
+epoch   4 loss 0.1867 | val Dice mandible 0.668 L 0.073 R 0.069 | 824s
+epoch   5 loss 0.1807 | val Dice mandible 0.680 L 0.096 R 0.093 | 824s
+epoch   6 loss 0.1617 | val Dice mandible 0.701 L 0.130 R 0.156 | 824s
+epoch   7 loss 0.1291 | val Dice mandible 0.745 L 0.220 R 0.276 | 825s
+epoch   8 loss 0.1161 | val Dice mandible 0.752 L 0.164 R 0.190 | 825s
+epoch   9 loss 0.1029 | val Dice mandible 0.755 L 0.200 R 0.256 | 825s
+epoch  10 loss 0.0898 | val Dice mandible 0.759 L 0.237 R 0.241 | 825s
+epoch  11 loss 0.0823 | val Dice mandible 0.780 L 0.229 R 0.249 | 825s
+epoch  12 loss 0.0604 | val Dice mandible 0.777 L 0.186 R 0.192 | 825s
+epoch  13 loss 0.0785 | val Dice mandible 0.787 L 0.227 R 0.279 | 825s
+epoch  14 loss 0.0694 | val Dice mandible 0.790 L 0.256 R 0.299 | 825s
+epoch  15 loss 0.0563 | val Dice mandible 0.794 L 0.248 R 0.257 | 825s
+epoch  16 loss 0.0659 | val Dice mandible 0.796 L 0.226 R 0.231 | 825s
+epoch  17 loss 0.0494 | val Dice mandible 0.794 L 0.226 R 0.273 | 825s
+epoch  18 loss 0.0493 | val Dice mandible 0.806 L 0.302 R 0.297 | 825s
+epoch  19 loss 0.0275 | val Dice mandible 0.801 L 0.218 R 0.226 | 825s
+epoch  20 loss 0.0307 | val Dice mandible 0.806 L 0.202 R 0.200 | 825s
+epoch  21 loss 0.0344 | val Dice mandible 0.812 L 0.294 R 0.293 | 825s
+epoch  22 loss 0.0328 | val Dice mandible 0.813 L 0.299 R 0.244 | 825s
+epoch  23 loss 0.0136 | val Dice mandible 0.804 L 0.275 R 0.272 | 825s
+epoch  24 loss 0.0215 | val Dice mandible 0.815 L 0.307 R 0.283 | 825s
+epoch  25 loss 0.0309 | val Dice mandible 0.824 L 0.293 R 0.285 | 825s
+epoch  26 loss 0.0205 | val Dice mandible 0.816 L 0.325 R 0.271 | 825s
+epoch  27 loss 0.0230 | val Dice mandible 0.815 L 0.262 R 0.297 | 825s
+epoch  28 loss 0.0023 | val Dice mandible 0.825 L 0.316 R 0.277 | 825s
+epoch  29 loss 0.0156 | val Dice mandible 0.824 L 0.185 R 0.274 | 825s
+epoch  30 loss 0.0182 | val Dice mandible 0.827 L 0.322 R 0.293 | 826s
+epoch  31 loss 0.0168 | val Dice mandible 0.816 L 0.239 R 0.264 | 825s
+epoch  32 loss 0.0095 | val Dice mandible 0.818 L 0.179 R 0.253 | 826s
+epoch  33 loss 0.0079 | val Dice mandible 0.822 L 0.175 R 0.262 | 825s
+epoch  34 loss 0.0139 | val Dice mandible 0.832 L 0.338 R 0.306 | 825s
+epoch  35 loss 0.0003 | val Dice mandible 0.827 L 0.306 R 0.277 | 825s
+epoch  36 loss 0.0055 | val Dice mandible 0.822 L 0.230 R 0.303 | 825s
+epoch  37 loss 0.0027 | val Dice mandible 0.831 L 0.325 R 0.308 | 826s
+epoch  38 loss 0.0013 | val Dice mandible 0.837 L 0.303 R 0.335 | 825s
+epoch  39 loss -0.0065 | val Dice mandible 0.838 L 0.347 R 0.317 | 825s
+epoch  40 loss 0.0017 | val Dice mandible 0.807 L 0.154 R 0.247 | 825s
+epoch  41 loss -0.0045 | val Dice mandible 0.832 L 0.321 R 0.295 | 825s
+epoch  42 loss -0.0116 | val Dice mandible 0.832 L 0.317 R 0.313 | 825s
+epoch  43 loss -0.0235 | val Dice mandible 0.819 L 0.295 R 0.333 | 825s
+epoch  44 loss -0.0221 | val Dice mandible 0.843 L 0.343 R 0.342 | 825s
+epoch  45 loss -0.0066 | val Dice mandible 0.827 L 0.274 R 0.265 | 825s
+epoch  46 loss -0.0123 | val Dice mandible 0.813 L 0.286 R 0.259 | 825s
+epoch  47 loss -0.0097 | val Dice mandible 0.842 L 0.294 R 0.300 | 825s
+device: cuda
+volume size (96, 192, 192), parameters 301,411
+resuming from epoch 48, best mean val Dice so far 0.509
+epoch  48 loss -0.0203 | val Dice mandible 0.835 L 0.323 R 0.348 | 804s
+epoch  49 loss -0.0423 | val Dice mandible 0.845 L 0.314 R 0.324 | 804s
+epoch  50 loss -0.0230 | val Dice mandible 0.836 L 0.312 R 0.315 | 804s
+epoch  51 loss -0.0167 | val Dice mandible 0.848 L 0.300 R 0.298 | 804s
+epoch  52 loss -0.0239 | val Dice mandible 0.843 L 0.298 R 0.352 | 805s
+epoch  53 loss -0.0230 | val Dice mandible 0.842 L 0.315 R 0.326 | 804s
+epoch  54 loss -0.0141 | val Dice mandible 0.854 L 0.347 R 0.355 | 804s
+epoch  55 loss -0.0216 | val Dice mandible 0.836 L 0.284 R 0.304 | 804s
+epoch  56 loss -0.0247 | val Dice mandible 0.850 L 0.292 R 0.349 | 804s
+epoch  57 loss -0.0273 | val Dice mandible 0.851 L 0.352 R 0.335 | 804s
+epoch  58 loss -0.0288 | val Dice mandible 0.853 L 0.268 R 0.320 | 804s
+epoch  59 loss -0.0305 | val Dice mandible 0.845 L 0.309 R 0.303 | 804s
+epoch  60 loss -0.0198 | val Dice mandible 0.853 L 0.323 R 0.363 | 804s

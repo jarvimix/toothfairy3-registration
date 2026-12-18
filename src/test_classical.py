@@ -2,7 +2,7 @@
 chosen in the ablation (F: Gaussian denoising + bone mask + Fourier cross-correlation init).
 
 Run once, after the ablation; the test split is used only here and in evaluate.py.
-Usage (from the repo root): python src/test_classical.py data/preprocessed results/test_classical.csv [n_workers]
+Usage (from the repo root): python src/test_classical.py data/preprocessed results/classical/test_classical.csv [n_workers]
 Columns: Dice after the initial translation (init_*), after the affine stage (affine_*) and after the
 full affine + B-spline registration, plus HD95 (mm), % folding and runtime per pair.
 """

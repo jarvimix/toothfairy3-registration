@@ -3,12 +3,12 @@
 Usage (from the repo root): python src/analyze_results.py --results results
 Expects:
   data/preprocessed_affine/affine_log.csv          (mandible Dice before/after the affine pre-alignment)
-  results/test_classical.csv                       (written by test_classical.py)
-  results/colab_09/test_run{1,2}.csv, log_run{1,2}.csv   (0.9 mm VoxelMorph)
-  results/kaggle_06/test_06_{ncc,dice}.csv, log_06_{ncc,dice}.csv  (0.6 mm VoxelMorph)
-Writes results/summary_test.csv, results/wilcoxon_test.csv, results/learning_curves.png
-If results/fullres/test_fullres.csv exists (evaluate_fullres.py), also results/fullres/summary_fullres.csv
-and results/fullres/wilcoxon_fullres.csv: the same comparison on the common 0.3 mm grid.
+  results/classical/test_classical.csv                       (written by test_classical.py)
+  results/voxelmorph_09mm_40/{ncc,dice}_{test,log}.csv   (0.9 mm VoxelMorph)
+  results/voxelmorph_06mm_40/{ncc,dice}_{test,log}.csv  (0.6 mm VoxelMorph)
+Writes results/native_grid/summary_test.csv and wilcoxon_test.csv, results/figures/learning_curves.png
+If results/common_grid_03mm/test_fullres.csv exists (evaluate_fullres.py), also results/common_grid_03mm/summary_fullres.csv
+and results/common_grid_03mm/wilcoxon_fullres.csv: the same comparison on the common 0.3 mm grid.
 """
 import argparse
 from pathlib import Path
@@ -23,7 +23,7 @@ STRUCT = ["mandible", "L_canal", "R_canal"]
 
 
 def load_methods(r: Path, affine_log: Path) -> dict:
-    cl = pd.read_csv(r / "test_classical.csv").set_index("fixed")
+    cl = pd.read_csv(r / "classical" / "test_classical.csv").set_index("fixed")
     m = {}
     # Baselines (mandible only): the scans before and after the affine pre-alignment that is the DL input
     if affine_log.exists():
@@ -32,16 +32,16 @@ def load_methods(r: Path, affine_log: Path) -> dict:
         m["Affine pre-alignment"] = al[["dice_mandible_after"]].set_axis(["dice_mandible"], axis=1)
     m["Classical (B-spline)"] = cl
     files = {
-        "VM 0.9 mm NCC": r / "colab_09/test_run1.csv",
-        "VM 0.9 mm NCC+Dice": r / "colab_09/test_run2.csv",
-        "VM 0.6 mm NCC": r / "kaggle_06/test_06_ncc.csv",
-        "VM 0.6 mm NCC+Dice": r / "kaggle_06/test_06_dice.csv",
+        "VM 0.9 mm NCC": r / "voxelmorph_09mm_40/ncc_test.csv",
+        "VM 0.9 mm NCC+Dice": r / "voxelmorph_09mm_40/dice_test.csv",
+        "VM 0.6 mm NCC": r / "voxelmorph_06mm_40/ncc_test.csv",
+        "VM 0.6 mm NCC+Dice": r / "voxelmorph_06mm_40/dice_test.csv",
     }
     for k, f in files.items():
         m[k] = pd.read_csv(f).set_index("fixed")
     # models trained on all 391 Set A training cases, when their results have been downloaded
-    full = {"VM 0.9 mm NCC+Dice (391 train)": r / "kaggle_full09/test_full_09_dice.csv",
-            "VM 0.6 mm NCC+Dice (391 train)": r / "kaggle_full06/test_full_06_dice.csv"}
+    full = {"VM 0.9 mm NCC+Dice (391 train)": r / "voxelmorph_09mm_391/dice_test.csv",
+            "VM 0.6 mm NCC+Dice (391 train)": r / "voxelmorph_06mm_391/dice_test.csv"}
     for k, f in full.items():
         if f.exists():
             m[k] = pd.read_csv(f).set_index("fixed")
@@ -98,12 +98,15 @@ def tests(methods: dict) -> pd.DataFrame:
 
 
 def curves(r: Path, out: Path):
-    logs = {  # color = loss, line style = resolution
-        "0.9 mm NCC": (r / "colab_09/log_run1.csv", "#257de0", (0, (5, 3))),
-        "0.9 mm NCC+Dice": (r / "colab_09/log_run2.csv", "#f47230", (0, (5, 3))),
-        "0.6 mm NCC": (r / "kaggle_06/log_06_ncc.csv", "#257de0", "-"),
-        "0.6 mm NCC+Dice": (r / "kaggle_06/log_06_dice.csv", "#f47230", "-"),
+    logs = {  # color = loss (and training-set size), line style = resolution
+        "0.9 mm NCC": (r / "voxelmorph_09mm_40/ncc_log.csv", "#257de0", (0, (5, 3))),
+        "0.9 mm NCC+Dice": (r / "voxelmorph_09mm_40/dice_log.csv", "#f47230", (0, (5, 3))),
+        "0.6 mm NCC": (r / "voxelmorph_06mm_40/ncc_log.csv", "#257de0", "-"),
+        "0.6 mm NCC+Dice": (r / "voxelmorph_06mm_40/dice_log.csv", "#f47230", "-"),
+        "0.9 mm NCC+Dice, 391 patients": (r / "voxelmorph_09mm_391/dice_log.csv", "#00a383", (0, (5, 3))),
+        "0.6 mm NCC+Dice, 391 patients": (r / "voxelmorph_06mm_391/dice_log.csv", "#00a383", "-"),
     }
+    logs = {k: v for k, v in logs.items() if v[0].exists()}
     titles = {"val_mandible": "Mandible", "val_L_canal": "Left canal", "val_R_canal": "Right canal"}
     fig, axes = plt.subplots(1, 3, figsize=(12, 3.6), sharex=True)
     for ax, (col, t) in zip(axes, titles.items()):
@@ -120,7 +123,7 @@ def curves(r: Path, out: Path):
         ax.tick_params(colors="#555555")
     axes[0].set_ylabel("Validation Dice")
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", ncol=4, frameon=False, bbox_to_anchor=(0.5, 1.04))
+    fig.legend(handles, labels, loc="upper center", ncol=3, frameon=False, bbox_to_anchor=(0.5, 1.08))
     fig.tight_layout(rect=(0, 0, 1, 0.93))
     fig.savefig(out, dpi=200, bbox_inches="tight")
 
@@ -132,13 +135,13 @@ if __name__ == "__main__":
     args = ap.parse_args()
     r = Path(args.results)
     m = load_methods(r, Path(args.affine_log))
-    s = summary(m); s.to_csv(r / "summary_test.csv", index=False)
-    w = tests(m); w.to_csv(r / "wilcoxon_test.csv", index=False)
-    curves(r, r / "learning_curves.png")
-    fr = r / "fullres" / "test_fullres.csv"
+    s = summary(m); (r / "native_grid").mkdir(exist_ok=True); s.to_csv(r / "native_grid" / "summary_test.csv", index=False)
+    w = tests(m); w.to_csv(r / "native_grid" / "wilcoxon_test.csv", index=False)
+    (r / "figures").mkdir(exist_ok=True); curves(r, r / "figures" / "learning_curves.png")
+    fr = r / "common_grid_03mm" / "test_fullres.csv"
     if fr.exists():
         mf = load_fullres(fr)
-        summary(mf).to_csv(r / "fullres" / "summary_fullres.csv", index=False)
-        tests(mf).to_csv(r / "fullres" / "wilcoxon_fullres.csv", index=False)
+        summary(mf).to_csv(r / "common_grid_03mm" / "summary_fullres.csv", index=False)
+        tests(mf).to_csv(r / "common_grid_03mm" / "wilcoxon_fullres.csv", index=False)
     pd.set_option("display.width", 250); pd.set_option("display.max_columns", 20)
     print(s.to_string(index=False)); print(); print(w.to_string(index=False))

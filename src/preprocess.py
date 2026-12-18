@@ -8,7 +8,8 @@ Steps (the same for every case):
   4. labels    - merged to 1 = mandible, 2 = left IAN canal, 3 = right IAN canal,
                  resampled with nearest-neighbour interpolation
 
-Usage: python src/preprocess.py <dataset_dir> <out_dir> [--spacing 0.9] [--size 128 128 64]
+Usage: python src/preprocess.py <dataset_dir> <out_dir> [--spacing 0.9] [--size 128 128 64] [--subsets test]
+(--subsets limits the work to some splits, e.g. only the atlas and the 10 test patients; the atlas is always included)
 (e.g. 0.6 mm: --spacing 0.6 --size 192 192 96, which covers the same ~115 x 115 x 58 mm region)
 """
 import argparse
@@ -69,12 +70,14 @@ if __name__ == "__main__":
     ap.add_argument("out")
     ap.add_argument("--spacing", type=float, default=0.9, help="target isotropic voxel size in mm")
     ap.add_argument("--size", type=int, nargs=3, default=[128, 128, 64], help="grid size x y z (multiples of 16)")
+    ap.add_argument("--subsets", nargs="+", default=["train", "val", "test"], choices=["train", "val", "test"],
+                    help="splits to preprocess besides the atlas (default: all)")
     args = ap.parse_args()
     SPACING, SIZE = args.spacing, tuple(args.size)
     data, out = Path(args.data), Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     splits = json.load(open("splits.json"))
-    cases = [splits["atlas"]] + splits["train"] + splits["val"] + splits["test"]
+    cases = [splits["atlas"]] + [c for name in args.subsets for c in splits[name]]
     for i, cid in enumerate(cases, 1):
         if (out / f"{cid}_lab.nii.gz").exists():
             continue

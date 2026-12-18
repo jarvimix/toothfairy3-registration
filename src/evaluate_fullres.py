@@ -16,7 +16,7 @@ Only voxels inside the region all methods saw (the preprocessing crop of the pat
 grid after the affine mapping, at 0.6 and 0.9 mm) are scored, the same mask for every method.
 
 Usage (from the repo root):
-  python src/evaluate_fullres.py --raw <dataset_dir> --out results/fullres/test_fullres.csv
+  python src/evaluate_fullres.py --raw <dataset_dir> --out results/common_grid_03mm/test_fullres.csv
 Running it again only computes the (patient, method) pairs missing from the output file.
 """
 import argparse
@@ -129,9 +129,11 @@ def score(pred, gt, mask, spacing):
     return row
 
 
-def evaluate_case(cid, atlas, raw_dir, models, need=None):
-    """Scores of the methods in `need` (all methods if None) for one patient."""
-    t0 = time.time()
+def build_transforms(cid, atlas, raw_dir, models, need=None):
+    """Every method's transform (patient point -> atlas point) for one patient, and the scoring region.
+
+    Returns the patient's 0.3 mm labels P, the atlas's 0.3 mm labels AL, {method: transform} for the
+    methods in `need` (all if None) and the mask of the region all methods saw (on P's grid)."""
     want = lambda name: need is None or name in need                     # noqa: E731
     P, AL = raw_labels(raw_dir, cid), raw_labels(raw_dir, atlas)
     transforms = {"No registration": sitk.Transform()}
@@ -170,22 +172,30 @@ def evaluate_case(cid, atlas, raw_dir, models, need=None):
         sitk.ProcessObject.SetGlobalDefaultNumberOfThreads(1)
         transforms["Classical (B-spline)"] = register(fixed, moving, **CONFIGS["F gauss+mask+fourier"])[3]
         sitk.ProcessObject.SetGlobalDefaultNumberOfThreads(threads)
-
     mask_img = masks[0]
     for mk in masks[1:]:
         mask_img = sitk.And(mask_img, mk)
-    # crop everything to the bounding box of the scored region (faster distance maps)
+    return P, AL, {k: t for k, t in transforms.items() if want(k)}, mask_img
+
+
+def crop_to_mask(mask_img):
+    """Function that crops an image to the bounding box of the scored region (faster distance maps)."""
     stats = sitk.LabelShapeStatisticsImageFilter()
     stats.Execute(mask_img)
     bb = stats.GetBoundingBox(1)
-    crop = lambda im: sitk.RegionOfInterest(im, bb[3:], bb[:3])          # noqa: E731
+    return lambda im: sitk.RegionOfInterest(im, bb[3:], bb[:3])
+
+
+def evaluate_case(cid, atlas, raw_dir, models, need=None):
+    """Scores of the methods in `need` (all methods if None) for one patient."""
+    t0 = time.time()
+    P, AL, transforms, mask_img = build_transforms(cid, atlas, raw_dir, models, need)
+    crop = crop_to_mask(mask_img)
     P_c, mask = crop(P), sitk.GetArrayFromImage(crop(mask_img)).astype(bool)
     gt = sitk.GetArrayFromImage(P_c)
     spacing = P.GetSpacing()
     rows = []
     for name, tx in transforms.items():
-        if not want(name):
-            continue
         pred = sitk.GetArrayFromImage(sitk.Resample(AL, P_c, tx, sitk.sitkNearestNeighbor, 0, sitk.sitkUInt8))
         row = {"fixed": cid, "method": name, "scored_voxels": int(mask.sum())}
         row.update(score(pred, gt, mask, spacing))
@@ -196,17 +206,8 @@ def evaluate_case(cid, atlas, raw_dir, models, need=None):
     return rows
 
 
-if __name__ == "__main__":
-    p = argparse.ArgumentParser()
-    p.add_argument("--raw", required=True, help="ToothFairy3 folder with labelsTr/")
-    p.add_argument("--splits", default="splits.json")
-    p.add_argument("--split", default="test")
-    p.add_argument("--out", default="results/fullres/test_fullres.csv")
-    p.add_argument("--cases", nargs="*", help="only these cases (default: the whole split)")
-    args = p.parse_args()
-    torch.set_num_threads(2)
-    splits = json.load(open(args.splits))
-    atlas = splits["atlas"]
+def load_models(atlas):
+    """{resolution: {method name: VoxelMorph network}} for the model files listed in RES."""
     models = {}
     for res, (pre, _, files) in RES.items():
         size = sitk.GetArrayFromImage(sitk.ReadImage(f"{pre}/{atlas}_img.nii.gz")).shape
@@ -215,6 +216,21 @@ if __name__ == "__main__":
             net = VoxelMorph(size)
             net.load_state_dict(torch.load(f, map_location="cpu"))
             models[res][name] = net.eval()
+    return models
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("--raw", required=True, help="ToothFairy3 folder with labelsTr/")
+    p.add_argument("--splits", default="splits.json")
+    p.add_argument("--split", default="test")
+    p.add_argument("--out", default="results/common_grid_03mm/test_fullres.csv")
+    p.add_argument("--cases", nargs="*", help="only these cases (default: the whole split)")
+    args = p.parse_args()
+    torch.set_num_threads(2)
+    splits = json.load(open(args.splits))
+    atlas = splits["atlas"]
+    models = load_models(atlas)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     # rerunning only adds the (patient, method) rows that are missing, e.g. after a new model was added

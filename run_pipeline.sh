@@ -13,9 +13,9 @@ python3 src/preprocess.py "$DATA" data/preprocessed
 python3 src/preprocess.py "$DATA" data/preprocessed_06 --spacing 0.6 --size 192 192 96
 
 # 3. Part 1, classical: ablation of the light preprocessing on validation pairs, then the test run
-python3 src/ablation.py run data/preprocessed results/ablation "$W"
-python3 src/ablation.py summary results/ablation
-python3 src/test_classical.py data/preprocessed results/test_classical.csv "$W"
+python3 src/ablation.py run data/preprocessed results/classical/ablation "$W"
+python3 src/ablation.py summary results/classical/ablation
+python3 src/test_classical.py data/preprocessed results/classical/test_classical.csv "$W"
 
 # 4. affine pre-alignment to the atlas = input of the deep-learning part
 python3 src/affine_align.py data/preprocessed data/preprocessed_affine

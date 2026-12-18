@@ -31,3 +31,7 @@ Training cases 40 -> 391 @0.9 mm,VM 0.9 mm NCC+Dice,VM 0.9 mm NCC+Dice (391 trai
 Training cases 40 -> 391 @0.9 mm,VM 0.9 mm NCC+Dice,VM 0.9 mm NCC+Dice (391 train),dice_L_canal,0.343,0.357,5/10,0.7695
 Training cases 40 -> 391 @0.9 mm,VM 0.9 mm NCC+Dice,VM 0.9 mm NCC+Dice (391 train),dice_R_canal,0.33,0.341,5/10,0.6953
 Training cases 40 -> 391 @0.9 mm,VM 0.9 mm NCC+Dice,VM 0.9 mm NCC+Dice (391 train),hd95_mandible,3.295,3.236,6/10,0.6953
+Training cases 40 -> 391 @0.6 mm,VM 0.6 mm NCC+Dice,VM 0.6 mm NCC+Dice (391 train),dice_mandible,0.839,0.854,10/10,0.002
+Training cases 40 -> 391 @0.6 mm,VM 0.6 mm NCC+Dice,VM 0.6 mm NCC+Dice (391 train),dice_L_canal,0.256,0.29,8/10,0.1934
+Training cases 40 -> 391 @0.6 mm,VM 0.6 mm NCC+Dice,VM 0.6 mm NCC+Dice (391 train),dice_R_canal,0.223,0.289,8/10,0.084
+Training cases 40 -> 391 @0.6 mm,VM 0.6 mm NCC+Dice,VM 0.6 mm NCC+Dice (391 train),hd95_mandible,3.396,3.185,7/10,0.0371

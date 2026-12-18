@@ -4,8 +4,8 @@ Columns: ground truth, affine pre-alignment, classical (affine + B-spline), Voxe
 and the supervised segmentation U-Net as a reference. Rows: an axial slice at the level of the canals
 and a sagittal slice through the left canal. Filled colours = prediction, white line = ground truth.
 
-Usage (from the repo root, after evaluate_segmentation.py --save-pred results/segmentation/pred):
-  python src/make_figure.py --raw <dataset_dir> --case ToothFairy3P_195 --out results/qualitative_P195.png
+Usage (from the repo root, after evaluate_segmentation.py --save-pred results/segmentation_reference/pred):
+  python src/make_figure.py --raw <dataset_dir> --case ToothFairy3P_195 --out results/figures/qualitative_P195.png
 """
 import argparse
 import json
@@ -87,8 +87,8 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--raw", required=True)
     p.add_argument("--case", default="ToothFairy3P_195")
-    p.add_argument("--seg-dir", default="results/segmentation/pred")
-    p.add_argument("--out", default="results/qualitative.png")
+    p.add_argument("--seg-dir", default="results/segmentation_reference/pred")
+    p.add_argument("--out", default="results/figures/qualitative.png")
     args = p.parse_args()
     atlas = json.load(open("splits.json"))["atlas"]
     P, preds = predictions(args.raw, args.case, atlas, args.seg_dir)

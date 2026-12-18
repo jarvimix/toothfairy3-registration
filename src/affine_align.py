@@ -6,9 +6,10 @@ registered to the atlas with an affine transform (Mattes MI, bone-mask restricte
 resampled onto the atlas grid; labels are resampled with nearest-neighbour interpolation.
 The transform is saved as <case>_affine.tfm (used by evaluate_fullres.py).
 
-Usage (from the repo root): python src/affine_align.py data/preprocessed data/preprocessed_affine
+Usage (from the repo root): python src/affine_align.py data/preprocessed data/preprocessed_affine [--subsets test]
 Resumable: cases that already exist in the output folder are skipped.
 """
+import argparse
 import csv
 import json
 import shutil
@@ -42,7 +43,13 @@ def dice(a, b):
 
 
 if __name__ == "__main__":
-    src, out = Path(sys.argv[1]), Path(sys.argv[2])
+    ap = argparse.ArgumentParser()
+    ap.add_argument("src")
+    ap.add_argument("out")
+    ap.add_argument("--subsets", nargs="+", default=["train", "val", "test"], choices=["train", "val", "test"],
+                    help="splits to align (default: all)")
+    args = ap.parse_args()
+    src, out = Path(args.src), Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     splits = json.load(open("splits.json"))
     atlas = splits["atlas"]
@@ -59,7 +66,7 @@ if __name__ == "__main__":
     if new_log:
         writer.writerow(["case", "dice_mandible_before", "dice_mandible_after", "seconds"])
 
-    cases = splits["train"] + splits["val"] + splits["test"]
+    cases = [c for name in args.subsets for c in splits[name]]
     for i, cid in enumerate(cases, 1):
         if (out / f"{cid}_lab.nii.gz").exists():
             continue

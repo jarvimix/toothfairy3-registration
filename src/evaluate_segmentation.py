@@ -9,11 +9,11 @@ can be put in the same table. The whole-volume scores are written as well.
 
 The network and its preprocessing (percentile normalisation, Gaussian filter, 0.6 mm resampling,
 sliding-window prediction with 50 % overlap) are copied unchanged from
-segmentation/toothfairy3_segmentation_46class.py.
+notebooks/segmentation_unet_46class_training.ipynb.
 
 Usage (from the repo root):
-  python src/evaluate_segmentation.py --raw <dataset_dir> --model segmentation/unet3d_46_best.pt \
-      --out results/segmentation/test_segmentation.csv
+  python src/evaluate_segmentation.py --raw <dataset_dir> --model models/unet3d_46_best.pt \
+      --out results/segmentation_reference/test_segmentation.csv
 """
 import argparse
 import csv
@@ -157,10 +157,10 @@ def scoring_region(P, cid, atlas):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--raw", required=True, help="ToothFairy3 folder with imagesTr/ and labelsTr/")
-    p.add_argument("--model", default="segmentation/unet3d_46_best.pt")
+    p.add_argument("--model", default="models/unet3d_46_best.pt")
     p.add_argument("--splits", default="splits.json")
     p.add_argument("--split", default="test")
-    p.add_argument("--out", default="results/segmentation/test_segmentation.csv")
+    p.add_argument("--out", default="results/segmentation_reference/test_segmentation.csv")
     p.add_argument("--save-pred", default="", help="folder for the merged 0.3 mm predictions (optional)")
     args = p.parse_args()
     torch.set_num_threads(2)
