@@ -8,6 +8,9 @@ We compare a classical SimpleITK affine + B-spline registration with a VoxelMorp
 PyTorch, on the same 10 test patients of ToothFairy3 (Set A). The full write-up is the IEEE paper in
 [`paper/main.pdf`](paper/main.pdf).
 
+The link of the challange:
+https://toothfairy3.grand-challenge.org/toothfairy3/
+
 ## Main results (test set, 10 patients, common 0.3 mm grid, mean Dice)
 
 | Method | Mandible | Left canal | Right canal | Time / patient (CPU) |
